@@ -6,6 +6,7 @@ import { applyTokens, Vault, type RuleMatch } from '../../engine';
 import { DEFAULT_SETTINGS, settingsItem, vaultItem, type KestlerSettings } from '../../settings';
 import { ProtectionModal, type ProtectionModalProps } from '../../ui/ProtectionModal';
 import { loadKestlerFont } from '../../content/font';
+import { detectPageTheme } from '../../content/theme';
 import { approveNextSend, installInterceptor, type SensitiveSend } from '../../content/interceptor';
 import { restoreTokens, watchAndRestore } from '../../content/restore';
 
@@ -131,6 +132,7 @@ export default defineContentScript({
 
       openModal({
         text,
+        theme: detectPageTheme(),
         matches,
         // Aperçu des jetons sur une copie du vault : rien n'est enregistré avant validation.
         previewTokens: (kept: RuleMatch[]) =>

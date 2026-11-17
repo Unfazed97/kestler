@@ -19,3 +19,68 @@
   --font-kestler: 'Kestler Montserrat', ui-sans-serif, system-ui, sans-serif;
   --font-weight-logotype: 600;       /* "Kestler" en SemiBold */
 }
+
+/*
+ * Modale : suit le thème du site (voir content/theme.ts).
+ * Les utilitaires `k-*` lisent des variables posées sur la modale elle-même
+ * (`@theme inline` : la variable est résolue sur l'élément, pas sur :host).
+ */
+@theme inline {
+  --color-k-surface: var(--k-surface); /* fond de la modale */
+  --color-k-text: var(--k-text);       /* texte principal */
+  --color-k-line: var(--k-line);       /* bordures */
+  --color-k-mark: var(--k-mark);       /* texte d'une donnée surlignée */
+}
+
+.kestler-dark {
+  --k-surface: #353535;
+  --k-text: #f2f0ef;
+  --k-line: rgb(242 240 239 / 0.14);
+  --k-mark: #c084fc;
+}
+
+.kestler-light {
+  --k-surface: #f2f0ef;
+  --k-text: #0f0f17;
+  --k-line: rgb(53 53 53 / 0.18);
+  --k-mark: #0f0f17; /* le violet seul manque de contraste sur fond clair */
+}
+
+/*
+ * Verre dépoli de la modale.
+ * Surface semi-transparente teintée du fond du thème (#353535 ou #F2F0EF),
+ * flou de ce qui est derrière, bordure fine et ombre douce pour le relief.
+ */
+.kestler-dark {
+  --k-glass: rgb(53 53 53 / 0.72);
+  --k-glass-border: rgb(242 240 239 / 0.12);
+  --k-glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),  /* reflet sur l'arête haute */
+    0 2px 6px rgb(0 0 0 / 0.25),
+    0 24px 48px -12px rgb(0 0 0 / 0.55);
+}
+
+.kestler-light {
+  --k-glass: rgb(242 240 239 / 0.72);
+  --k-glass-border: rgb(53 53 53 / 0.12);
+  --k-glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 2px 6px rgb(15 15 23 / 0.08),
+    0 24px 48px -12px rgb(15 15 23 / 0.2);
+}
+
+.kestler-glass {
+  background-color: var(--k-glass);
+  border: 1px solid var(--k-glass-border);
+  box-shadow: var(--k-glass-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* Sans flou possible, ou si l'utilisateur préfère moins de transparence : surface pleine. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .kestler-glass { background-color: var(--k-surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .kestler-glass { background-color: var(--k-surface); }
+}

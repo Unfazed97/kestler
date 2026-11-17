@@ -82,6 +82,9 @@ assets/brand/    fichiers de marque d'origine
 - Icône : logo violet #C084FC sur une silhouette bleu nuit #0F0F17 qui suit sa forme (effet
   autocollant, sans carré). Une seule version, lisible sur fond clair comme sombre : Chrome ne
   donne pas la couleur de sa barre aux extensions, donc pas de bascule selon le thème.
+- Modale : suit le thème du site (`content/theme.ts`, lu à chaque ouverture) — fond `#F2F0EF`
+  si le site est clair, `#353535` s'il est sombre. Couleurs via les classes `kestler-light` /
+  `kestler-dark` et les utilitaires `k-*` de `tokens.css`.
 - Police : Montserrat, fichier unique `src/assets/fonts/montserrat-latin-var.woff2` (variable, 100→900).
   Logotype « Kestler » en SemiBold (600).
 - `@font-face` ne fonctionne pas dans un Shadow DOM sous Chrome : sur les sites, `content/font.ts`

@@ -27,6 +27,8 @@ Après chaque modification du code : `pnpm build`, ↻, recharger l'onglet.
 | 10 | Réglages : couper « Protection active », envoyer `Karim` | Pas de modale |
 | 11 | Message sur plusieurs lignes (Maj+Entrée) avec un email | Les retours à la ligne sont conservés après anonymisation |
 | 12 | Fermer complètement le navigateur, rouvrir la conversation | Les jetons réapparaissent (vault effacé, c'est voulu) |
+| 13 | Site en thème clair, ouvrir la modale | Fond de la modale `#F2F0EF`, texte bleu nuit, jetons lisibles |
+| 14 | Passer le site en thème sombre, rouvrir la modale | Fond de la modale `#353535`, texte blanc cassé, jetons en violet |
 
 Si un test échoue : ouvrir la console (Cmd+Option+J), filtrer sur `Kestler`, et vérifier les
 sélecteurs dans `src/adapters/`.
