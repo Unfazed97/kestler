@@ -58,6 +58,8 @@
     inset 0 1px 0 rgb(255 255 255 / 0.06),  /* reflet sur l'arête haute */
     0 2px 6px rgb(0 0 0 / 0.25),
     0 24px 48px -12px rgb(0 0 0 / 0.55);
+  --k-glass-filter: blur(20px) saturate(160%);
+  --k-glass-sheen: none;
 }
 
 .kestler-light {
@@ -67,14 +69,19 @@
     inset 0 1px 0 rgb(255 255 255 / 0.7),
     0 2px 6px rgb(15 15 23 / 0.08),
     0 24px 48px -12px rgb(15 15 23 / 0.2);
+  /* Plus lumineuse : on éclaircit ce qui est vu à travers le verre (le voile sombre
+     de la page reste visible autour de la modale) et on ajoute un reflet blanc. */
+  --k-glass-filter: blur(8px) saturate(160%) brightness(1.1);
+  --k-glass-sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05));
 }
 
 .kestler-glass {
   background-color: var(--k-glass);
+  background-image: var(--k-glass-sheen);
   border: 1px solid var(--k-glass-border);
   box-shadow: var(--k-glass-shadow);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: var(--k-glass-filter);
+  backdrop-filter: var(--k-glass-filter);
 }
 
 /* Sans flou possible, ou si l'utilisateur préfère moins de transparence : surface pleine. */
