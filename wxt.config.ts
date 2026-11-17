@@ -11,6 +11,7 @@ export default defineConfig({
     plugins: [preact(), tailwindcss()],
   }),
   manifest: ({ mode }) => ({
+    // Icônes : public/icon/<taille>.png, détectées automatiquement par WXT.
     action: { default_title: 'Kestler — Réglages' },
     name: 'Kestler',
     description: 'Anonymise localement vos données sensibles avant envoi à ChatGPT et Claude.',

@@ -49,7 +49,7 @@ src/
   settings.ts    réglages (storage.local) et vault (storage.session) via `storage` de WXT
   styles/        tokens.css (design), app.css (Tailwind + tokens), fonts.css (pages extension)
   assets/fonts/  Montserrat variable (woff2, sous-ensemble Latin)
-public/          icônes (générées depuis assets/brand/Logo Kestler.png), licence OFL
+public/          icônes (icon/<taille>.png) générées depuis assets/brand/Logo Kestler.png ; licence OFL
 assets/brand/    fichiers de marque d'origine
 ```
 
@@ -79,6 +79,9 @@ assets/brand/    fichiers de marque d'origine
 
 ## Identité visuelle (`src/styles/tokens.css`)
 - Fond `#0F0F17` · Accent `#C084FC` · Gris `#353535` · Blanc cassé `#F2F0EF`
+- Icône : logo violet #C084FC sur une silhouette bleu nuit #0F0F17 qui suit sa forme (effet
+  autocollant, sans carré). Une seule version, lisible sur fond clair comme sombre : Chrome ne
+  donne pas la couleur de sa barre aux extensions, donc pas de bascule selon le thème.
 - Police : Montserrat, fichier unique `src/assets/fonts/montserrat-latin-var.woff2` (variable, 100→900).
   Logotype « Kestler » en SemiBold (600).
 - `@font-face` ne fonctionne pas dans un Shadow DOM sous Chrome : sur les sites, `content/font.ts`
