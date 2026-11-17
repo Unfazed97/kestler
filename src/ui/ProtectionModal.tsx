@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { RuleMatch } from '../engine';
 import type { PageTheme } from '../content/theme';
+import { BrandLogo } from './BrandLogo';
 import { SHORT_LABELS, TYPE_LABELS } from './labels';
 import { toSegments } from './segments';
 
@@ -61,8 +62,7 @@ export function ProtectionModal(props: ProtectionModalProps) {
         class="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden kestler-glass rounded-2xl text-[15px] leading-normal"
       >
         <header class="flex items-center gap-3 border-b border-k-line px-6 py-4">
-          <span class="size-2.5 rounded-full bg-kestler-accent" aria-hidden="true" />
-          <span class="text-lg font-semibold tracking-tight">Kestler</span>
+          <BrandLogo height={28} />
           <span id="kestler-title" class="ml-auto text-sm text-k-text/70">
             {count} donnée{count > 1 ? 's' : ''} sensible{count > 1 ? 's' : ''} détectée
             {count > 1 ? 's' : ''}

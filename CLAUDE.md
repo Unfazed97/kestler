@@ -45,7 +45,8 @@ src/
   content/       logique du content script, testable : interceptor.ts (bloque Entrée / clic /
                  submit en phase de capture), restore.ts (jetons → valeurs à l'écran), font.ts
   entrypoints/   background.ts, content/index.tsx (assemble tout), options/ (page de réglages)
-  ui/            composants Preact : ProtectionModal, segments (surlignage), labels
+  ui/            composants Preact : ProtectionModal, BrandLogo (logo SVG écrit dans la page,
+                 aucune requête ni blocage CSP), segments (surlignage), labels
   settings.ts    réglages (storage.local) et vault (storage.session) via `storage` de WXT
   styles/        tokens.css (design), app.css (Tailwind + tokens), fonts.css (pages extension)
   assets/fonts/  Montserrat variable (woff2, sous-ensemble Latin)
