@@ -92,3 +92,5 @@ assets/brand/    fichiers de marque d'origine
 - Rien de navigateur dans `src/engine/`.
 - Un site change son HTML → corriger les sélecteurs dans `src/adapters/`, rien d'autre.
 - Tests manuels sur les vrais sites : `TESTS_MANUELS.md`.
+- Sécurité : `docs/MODELE_DE_MENACES.md` (menaces, risques restants, décisions). Le mettre à jour
+  quand une fonctionnalité change ce qui est protégé ou stocké.
