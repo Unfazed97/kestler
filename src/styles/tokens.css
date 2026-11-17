@@ -30,6 +30,7 @@
   --color-k-text: var(--k-text);       /* texte principal */
   --color-k-line: var(--k-line);       /* bordures */
   --color-k-mark: var(--k-mark);       /* texte d'une donnée surlignée */
+  --color-k-on-accent: var(--k-on-accent); /* texte du bouton principal (fond violet) */
 }
 
 .kestler-dark {
@@ -37,6 +38,7 @@
   --k-text: #f2f0ef;
   --k-line: rgb(242 240 239 / 0.14);
   --k-mark: #c084fc;
+  --k-on-accent: #0f0f17;
 }
 
 .kestler-light {
@@ -44,6 +46,7 @@
   --k-text: #0f0f17;
   --k-line: rgb(53 53 53 / 0.18);
   --k-mark: #0f0f17; /* le violet seul manque de contraste sur fond clair */
+  --k-on-accent: #ffffff;
 }
 
 /*

@@ -154,7 +154,7 @@ export function ProtectionModal(props: ProtectionModalProps) {
             ref={confirmRef}
             type="button"
             onClick={() => props.onConfirm(keptMatches)}
-            class="rounded-lg bg-kestler-accent px-4 py-2 text-sm font-semibold text-kestler-bg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-k-text"
+            class="rounded-lg bg-kestler-accent px-4 py-2 text-sm font-semibold text-k-on-accent hover:opacity-90 transition-shadow outline-none focus-visible:shadow-[0_0_0_3px_rgb(192_132_252/0.25),0_0_18px_rgb(192_132_252/0.55)]"
           >
             Envoyer anonymisé
           </button>
