@@ -27,10 +27,45 @@ export function findComposer(adapter: SiteAdapter, root: ParentNode = document):
   return null;
 }
 
-/** Le bouton d'envoi sur lequel l'utilisateur a cliqué, s'il en est un. */
+/** Indices qu'un bouton sert à envoyer : "Envoyer le prompt", "Send message", data-testid="send-button"… */
+const SEND_HINT = /\b(send|envoy)/i;
+
+/**
+ * Le bouton d'envoi sur lequel l'utilisateur a cliqué, s'il en est un.
+ * 1. un sélecteur connu de l'adaptateur ;
+ * 2. sinon, un bouton proche de la zone de saisie qui ressemble à un bouton
+ *    d'envoi (type="submit" dans le formulaire, ou libellé "envoyer"/"send").
+ */
 export function sendButtonFrom(target: EventTarget | null, adapter: SiteAdapter): HTMLButtonElement | null {
   if (!(target instanceof Element)) return null;
-  return target.closest<HTMLButtonElement>(adapter.sendButtonSelectors.join(','));
+  const known = target.closest<HTMLButtonElement>(adapter.sendButtonSelectors.join(','));
+  if (known) return known;
+
+  const button = target.closest<HTMLButtonElement>('button');
+  if (!button) return null;
+  const isSubmit = button.getAttribute('type') === 'submit' && button.form !== null;
+  const hint = [button.getAttribute('aria-label'), button.dataset.testid, button.id].join(' ');
+  if (!isSubmit && !SEND_HINT.test(hint)) return null;
+  // Il doit être à côté de la zone de saisie (pas un bouton "Envoyer" ailleurs dans la page).
+  return findComposerNear(button, adapter, 6) ? button : null;
+}
+
+/**
+ * La zone de saisie la plus proche d'un bouton : on remonte ses parents (au plus
+ * `maxDepth` niveaux) jusqu'à trouver un conteneur qui la contient.
+ */
+export function findComposerNear(
+  button: HTMLElement,
+  adapter: SiteAdapter,
+  maxDepth = Infinity,
+): HTMLElement | null {
+  const selector = adapter.composerSelectors.join(',');
+  let depth = 0;
+  for (let el = button.parentElement; el && depth < maxDepth; el = el.parentElement, depth++) {
+    const composer = el.querySelector<HTMLElement>(selector);
+    if (composer) return composer;
+  }
+  return null;
 }
 
 /** Le bouton d'envoi visible : sélecteurs connus, sinon le bouton "submit" du formulaire. */

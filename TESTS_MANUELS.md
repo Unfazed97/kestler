@@ -3,8 +3,15 @@
 À refaire après chaque changement des adaptateurs ou de l'interception, sur **chatgpt.com**
 puis sur **claude.ai**, connecté à votre compte.
 
-Préparation : `pnpm dev`, extension chargée depuis `.output/chrome-mv3-dev`, onglet du site
-rechargé. Dans les réglages (clic sur l'icône Kestler), ajouter le mot-clé `Karim`.
+Préparation (version de production, qui fonctionne sans serveur) :
+1. `pnpm build`
+2. `chrome://extensions` → une seule carte Kestler, chargée depuis **`.output/chrome-mv3`**
+   (pas `chrome-mv3-dev`, qui a besoin de `pnpm dev` en marche et donne sinon une page de
+   réglages blanche et un ancien script sur les sites)
+3. ↻ sur la carte Kestler, puis recharger l'onglet du site
+4. Dans les réglages (clic sur l'icône Kestler), ajouter le mot-clé `Karim`
+
+Après chaque modification du code : `pnpm build`, ↻, recharger l'onglet.
 
 | # | Action | Résultat attendu |
 |---|--------|------------------|

@@ -55,3 +55,33 @@ describe('Claude', () => {
     expect(sendButtonFrom(document.querySelector('button'), claudeAdapter)).not.toBeNull();
   });
 });
+
+describe('sendButtonFrom — règle de secours', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <main>
+        <form>
+          <div id="prompt-textarea" contenteditable="true">Karim</div>
+          <div><div><button type="submit" id="unknown-submit"><svg><path id="submit-icon"/></svg></button></div></div>
+          <button type="button" aria-label="Send now" id="hinted">↑</button>
+          <button type="button" aria-label="Joindre un fichier" id="attach">+</button>
+        </form>
+      </main>
+      <aside><div><div><div><div><div><div><div>
+        <button aria-label="Envoyer des commentaires" id="far">Feedback</button>
+      </div></div></div></div></div></div></div></aside>`;
+  });
+
+  it('reconnaît un bouton submit inconnu dans le formulaire de la saisie', () => {
+    expect(sendButtonFrom(document.getElementById('submit-icon'), chatgptAdapter)?.id).toBe('unknown-submit');
+  });
+
+  it('reconnaît un bouton dont le libellé parle d’envoi, près de la saisie', () => {
+    expect(sendButtonFrom(document.getElementById('hinted'), chatgptAdapter)?.id).toBe('hinted');
+  });
+
+  it('ignore les autres boutons et les boutons "envoyer" loin de la saisie', () => {
+    expect(sendButtonFrom(document.getElementById('attach'), chatgptAdapter)).toBeNull();
+    expect(sendButtonFrom(document.getElementById('far'), chatgptAdapter)).toBeNull();
+  });
+});

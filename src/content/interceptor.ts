@@ -1,6 +1,22 @@
-import { composerFrom, findSendButton, readText, sendButtonFrom, type SiteAdapter } from '../adapters';
+import {
+  composerFrom,
+  findComposerNear,
+  findSendButton,
+  readText,
+  sendButtonFrom,
+  type SiteAdapter,
+} from '../adapters';
 import { detect, type RuleMatch } from '../engine';
 import type { KestlerSettings } from '../settings';
+
+/** Un envoi bloqué parce qu'il contient des données sensibles. */
+export interface SensitiveSend {
+  composer: HTMLElement;
+  text: string;
+  matches: RuleMatch[];
+  /** Relance l'envoi (après remplacement éventuel du texte). */
+  resume: () => void;
+}
 
 export interface InterceptorOptions {
   adapter: SiteAdapter;
@@ -11,12 +27,7 @@ export interface InterceptorOptions {
    * Appelé quand un envoi contient des données sensibles. L'envoi est bloqué ;
    * `resume` le relance une fois le texte (éventuellement) remplacé.
    */
-  onSensitiveSend: (request: {
-    composer: HTMLElement;
-    text: string;
-    matches: RuleMatch[];
-    resume: () => void;
-  }) => void;
+  onSensitiveSend: (request: SensitiveSend) => void;
 }
 
 /** Texte déjà validé par l'utilisateur : on le laisse passer une fois, sans redemander. */
@@ -45,6 +56,7 @@ export function installInterceptor(options: InterceptorOptions): () => void {
     }
 
     const matches = detect(text, settings);
+    log(`envoi détecté (${event.type}) : ${matches.length} donnée(s) sensible(s)`);
     if (matches.length === 0) return; // rien de sensible : le site envoie normalement
 
     event.preventDefault();
@@ -60,10 +72,19 @@ export function installInterceptor(options: InterceptorOptions): () => void {
     intercept(event, composer, () => sendFrom(adapter, composer));
   }
 
-  function onClick(event: MouseEvent): void {
+  /**
+   * Appui sur le bouton d'envoi. On écoute pointerdown, mousedown ET click :
+   * certains sites envoient dès l'appui, avant le click. Si les trois arrivent,
+   * le premier ouvre la modale et les suivants sont simplement bloqués.
+   */
+  function onPress(event: Event): void {
     if (!event.isTrusted || options.isOwnUi(event)) return;
+    if (event instanceof MouseEvent && event.button !== 0) return; // clic gauche uniquement
     const button = sendButtonFrom(event.target, adapter);
-    if (!button) return;
+    if (!button) {
+      if (event.type === 'pointerdown') logUnknownButton(event.target, adapter);
+      return;
+    }
     const composer = findComposerNear(button, adapter);
     if (!composer) return;
     intercept(event, composer, () => button.click());
@@ -77,24 +98,38 @@ export function installInterceptor(options: InterceptorOptions): () => void {
     intercept(event, composer, () => form.requestSubmit());
   }
 
-  window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('click', onClick, true);
-  window.addEventListener('submit', onSubmit, true);
+  const listeners: Array<[string, (event: never) => void]> = [
+    ['keydown', onKeyDown],
+    ['pointerdown', onPress],
+    ['mousedown', onPress],
+    ['click', onPress],
+    ['submit', onSubmit],
+  ];
+  for (const [type, listener] of listeners) window.addEventListener(type, listener as EventListener, true);
   return () => {
-    window.removeEventListener('keydown', onKeyDown, true);
-    window.removeEventListener('click', onClick, true);
-    window.removeEventListener('submit', onSubmit, true);
+    for (const [type, listener] of listeners) window.removeEventListener(type, listener as EventListener, true);
   };
 }
 
-function findComposerNear(button: HTMLElement, adapter: SiteAdapter): HTMLElement | null {
-  // On remonte depuis le bouton jusqu'à trouver un conteneur qui contient la zone de saisie.
-  const selector = adapter.composerSelectors.join(',');
-  for (let el = button.parentElement; el; el = el.parentElement) {
-    const composer = el.querySelector<HTMLElement>(selector);
-    if (composer) return composer;
-  }
-  return null;
+/**
+ * Diagnostic : un bouton proche de la zone de saisie que Kestler ne reconnaît pas.
+ * Si c'est en fait le bouton d'envoi, sa description permet d'ajouter le bon
+ * sélecteur dans src/adapters/.
+ */
+function logUnknownButton(target: EventTarget | null, adapter: SiteAdapter): void {
+  if (!(target instanceof Element)) return;
+  const button = target.closest<HTMLElement>('button, [role="button"]');
+  if (!button || !findComposerNear(button, adapter, 6)) return;
+  const attributes = [...button.attributes]
+    .filter((a) => a.name !== 'class' && a.name !== 'style')
+    .map((a) => `${a.name}="${a.value.slice(0, 40)}"`)
+    .join(' ');
+  log(`bouton non reconnu près de la saisie : <${button.tagName.toLowerCase()} ${attributes}>`);
+}
+
+/** Messages de diagnostic, visibles dans la console en filtrant sur "Kestler". Rien ne sort du navigateur. */
+function log(message: string): void {
+  console.info(`[Kestler] ${message}`);
 }
 
 /**

@@ -12,5 +12,7 @@ export const chatgptAdapter: SiteAdapter = {
     '[data-testid="send-button"]',
     '#composer-submit-button',
     'button[data-composer-submit]',
+    'button[aria-label="Envoyer le prompt"]',
+    'button[aria-label="Send prompt"]',
   ],
 };

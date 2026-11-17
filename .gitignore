@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 *.log
 web-ext.config.ts
+*.swp
+*.swo

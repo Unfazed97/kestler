@@ -23,8 +23,9 @@ puis **réinjecte les vraies valeurs** dans la réponse affichée.
 - Stockage : `storage` de WXT (`chrome.storage.local`)
 
 ## Commandes
-- `pnpm dev` / `pnpm dev:edge` : extension en dev ; charger `.output/chrome-mv3-dev` dans
-  `chrome://extensions` (mode développeur → « Charger l'extension non empaquetée »)
+- `pnpm dev` / `pnpm dev:edge` : extension en dev (`.output/chrome-mv3-dev`). Attention : cette
+  version dépend du serveur (page d'options blanche s'il est arrêté) et WXT y enregistre les
+  content scripts dynamiquement. Pour les tests manuels, préférer `pnpm build` + `.output/chrome-mv3`.
 - `pnpm test` : tests Vitest — `pnpm compile` : vérification TypeScript
 - `pnpm build` : build de production dans `.output/chrome-mv3`
 
