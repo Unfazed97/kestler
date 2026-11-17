@@ -1,0 +1,21 @@
+/*
+ * Kestler — tokens de design.
+ *
+ * Police : le @font-face de Montserrat n'est PAS déclaré ici. Chrome ignore
+ * @font-face à l'intérieur d'un Shadow DOM : il sera injecté au niveau du
+ * document par le content script (session UI), avec l'URL obtenue via
+ * browser.runtime.getURL('/fonts/montserrat-latin-var.woff2').
+ * Fichier embarqué : police variable, graisses 100 → 900, sous-ensemble Latin.
+ */
+
+@theme {
+  /* Couleurs */
+  --color-kestler-bg: #0f0f17;       /* fond principal */
+  --color-kestler-accent: #c084fc;   /* accent principal */
+  --color-kestler-gray: #353535;     /* secondaire gris */
+  --color-kestler-paper: #f2f0ef;    /* secondaire blanc cassé */
+
+  /* Typographie */
+  --font-kestler: 'Kestler Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-weight-logotype: 600;       /* "Kestler" en SemiBold */
+}
