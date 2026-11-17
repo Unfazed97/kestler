@@ -1,6 +1,6 @@
 # Kestler — Modèle de menaces
 
-*Version du 17 novembre 2026, établie sur le code au commit `7e17f88`.*
+*Version du 17 novembre 2026, établie sur le code au commit `7e17f88`, testée à la main sur ChatGPT et Claude.*
 *À relire à chaque évolution importante : nouvelle fonctionnalité, nouveau site, changement de stockage.*
 
 ## 1. Ce que Kestler protège, en une phrase
@@ -32,7 +32,7 @@ Priorité : 🔴 haute · 🟡 moyenne · ⚪ basse.
 
 | # | Menace | Protégé | Comment aujourd'hui | Risque restant | Piste d'amélioration | Prio |
 |---|---|---|---|---|---|---|
-| M1 | Le fournisseur d'IA stocke, réutilise ou se fait voler l'historique des conversations | ✅ | Seuls les jetons sont envoyés ; vérifié avec le bouton « Copier » du site | Les données **non détectées** partent en clair (voir M10) | Élargir la détection (M10) | — |
+| M1 | Le fournisseur d'IA stocke, réutilise ou se fait voler l'historique des conversations | ✅ | Seuls les jetons sont envoyés ; vérifié sur ChatGPT et Claude avec le bouton « Copier » du site | Les données **non détectées** partent en clair (voir M10) | Élargir la détection (M10) | — |
 | M2 | Interception du message sur le réseau | ✅ | Jetons + HTTPS du site | Aucun pour les données détectées | — | — |
 | M11 | Recoupement : l'IA relie plusieurs conversations grâce aux mêmes jetons | 🟠 | Un seul vault pour toutes les conversations : « Karim » est `[NOM_1]` partout | Le fournisseur sait que c'est la même personne, sans savoir qui | Option : un vault par conversation (perd la cohérence entre conversations) | ⚪ |
 | M12 | Réidentification par le contexte (« le DRH de la mairie de X ») | ❌ | Aucun : Kestler ne lit que des motifs et des mots-clés | Le contexte peut suffire à identifier quelqu'un | Sensibiliser l'utilisateur dans l'interface ; détection d'entités locale (NER) | 🟡 |
@@ -45,7 +45,7 @@ Priorité : 🔴 haute · 🟡 moyenne · ⚪ basse.
 | M4 | Les scripts du site lisent les **vraies valeurs réaffichées** | ❌ | Kestler réécrit le texte de la page (`nodeValue`) | Le site peut relire et transmettre ces valeurs | **Affichage dans une couche isolée** (Shadow DOM fermé) au lieu de modifier la page | 🔴 |
 | M5 | Pièces jointes, images, fichiers, et texte long que le site convertit en pièce jointe | ❌ | Non analysés | Une donnée dans un PDF ou une capture part en clair | Analyser le texte collé avant conversion ; avertir ou bloquer à l'ajout de fichier | 🔴 |
 | M6 | Dictée vocale et mode voix | ❌ | Non couverts | La voix part directement au fournisseur | Avertir quand le mode voix est actif | 🟡 |
-| M7 | Le site change son interface : bouton, raccourci ou nouvel écran non reconnu ; modifier ou régénérer un message | 🟠 | Sélecteurs + règle de secours ; diagnostic `[Kestler] bouton non reconnu` ; Entrée et bouton testés à la main sur ChatGPT | Une nouvelle façon d'envoyer peut passer sans protection, **sans alerte** | Mode « échec fermé » : si la saisie contient des données sensibles et que l'envoi n'a pas été vu, alerter ; tests automatisés de bout en bout sur les vrais sites | 🔴 |
+| M7 | Le site change son interface : bouton, raccourci ou nouvel écran non reconnu ; modifier ou régénérer un message | 🟠 | Sélecteurs + règle de secours ; diagnostic `[Kestler] bouton non reconnu` ; Entrée et bouton testés à la main sur ChatGPT et Claude (12 tests manuels chacun) | Une nouvelle façon d'envoyer peut passer sans protection, **sans alerte** | Mode « échec fermé » : si la saisie contient des données sensibles et que l'envoi n'a pas été vu, alerter ; tests automatisés de bout en bout sur les vrais sites | 🔴 |
 | M8 | Le bouton « Copier » du site copie la version avec jetons | ✅ | Pas une fuite : c'est la version anonymisée | Gêne d'utilisation seulement | Bouton « Copier avec les vraies valeurs » de Kestler | ⚪ |
 | M9 | Le site détecte que l'utilisateur a Kestler | 🟠 | Aucune ressource exposée (`web_accessible_resources` vide) | L'élément `<kestler-modal>` et les textes restaurés trahissent l'extension | Nom d'élément neutre ; affichage isolé (M4) | ⚪ |
 
