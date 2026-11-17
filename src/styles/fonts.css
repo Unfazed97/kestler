@@ -1,0 +1,8 @@
+/* Pour les pages de l'extension (options). Le fichier est intégré au paquet par Vite. */
+@font-face {
+  font-family: 'Kestler Montserrat';
+  src: url('../assets/fonts/montserrat-latin-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

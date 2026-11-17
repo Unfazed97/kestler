@@ -41,3 +41,18 @@ describe('Vault', () => {
     expect(vault.tokenFor('IP', '5.6.7.8')).toBe('[IP_1]');
   });
 });
+
+describe('Vault.toJSON / fromJSON', () => {
+  it('fait un aller-retour complet et reprend la numérotation', () => {
+    const vault = new Vault();
+    vault.tokenFor('NOM', 'Dupont');
+    vault.tokenFor('NOM', 'Martin');
+    vault.tokenFor('TEL', '06 12 34 56 78');
+
+    const copy = Vault.fromJSON(JSON.parse(JSON.stringify(vault.toJSON())));
+    expect(copy.valueOf('[NOM_2]')).toBe('Martin');
+    expect(copy.tokenFor('TEL', '+33612345678')).toBe('[TEL_1]');
+    expect(copy.tokenFor('NOM', 'DUPONT')).toBe('[NOM_1]');
+    expect(copy.tokenFor('NOM', 'Durand')).toBe('[NOM_3]');
+  });
+});

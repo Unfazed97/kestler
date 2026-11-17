@@ -22,6 +22,8 @@ export function canonicalize(type: EntityType, value: string): string {
   }
 }
 
+export type VaultSnapshot = Array<{ token: string; type: EntityType; value: string }>;
+
 /**
  * Table jeton ↔ valeur, en mémoire uniquement (jamais écrite sur disque ni envoyée).
  * Une instance par conversation : les jetons restent stables d'un message à l'autre.
@@ -49,6 +51,27 @@ export class Vault {
   /** Valeur d'origine d'un jeton, ex. valueOf("[TEL_1]"). */
   valueOf(token: string): string | undefined {
     return this.valueByToken.get(token);
+  }
+
+  /** Copie sérialisable (pour chrome.storage.session). */
+  toJSON(): VaultSnapshot {
+    return [...this.valueByToken].map(([token, value]) => ({
+      token,
+      type: token.slice(1, token.lastIndexOf('_')) as EntityType,
+      value,
+    }));
+  }
+
+  /** Reconstruit un vault à partir de `toJSON()`. Les compteurs repartent du plus grand n. */
+  static fromJSON(snapshot: VaultSnapshot): Vault {
+    const vault = new Vault();
+    for (const { token, type, value } of snapshot) {
+      vault.tokenByKey.set(`${type}:${canonicalize(type, value)}`, token);
+      vault.valueByToken.set(token, value);
+      const n = Number(token.slice(token.lastIndexOf('_') + 1, -1));
+      vault.counters.set(type, Math.max(vault.counters.get(type) ?? 0, n));
+    }
+    return vault;
   }
 
   get size(): number {

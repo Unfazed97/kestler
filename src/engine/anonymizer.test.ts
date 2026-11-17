@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { anonymize, resolveOverlaps } from './anonymizer';
+import { anonymize, applyTokens, detect, resolveOverlaps } from './anonymizer';
+import { Vault } from './vault';
 import type { RuleMatch } from './types';
 
 const m = (type: RuleMatch['type'], start: number, end: number): RuleMatch => ({
@@ -49,5 +50,22 @@ describe('anonymize', () => {
   it('ne touche pas un texte sans donnée sensible', () => {
     const text = 'Réunion le 12/03/2024 à 10:30, budget 1 234,56 €, commande n° 4521.';
     expect(anonymize(text)).toMatchObject({ text, detections: [] });
+  });
+});
+
+describe('detect + applyTokens', () => {
+  const text = 'Paul : paul@ex.fr, 06 12 34 56 78';
+
+  it('respecte les types désactivés', () => {
+    const types = detect(text, { keywords: ['Paul'], enabledTypes: ['EMAIL', 'NOM'] }).map((d) => d.type);
+    expect(types).toEqual(['NOM', 'EMAIL']);
+  });
+
+  it("n'applique que les correspondances gardées, sans consommer de jeton pour les autres", () => {
+    const vault = new Vault();
+    const matches = detect(text, { keywords: ['Paul'] });
+    const kept = matches.filter((m) => m.type !== 'NOM'); // l'utilisateur a décoché "Paul"
+    expect(applyTokens(text, kept, vault).text).toBe('Paul : [EMAIL_1], [TEL_1]');
+    expect(vault.size).toBe(2);
   });
 });
