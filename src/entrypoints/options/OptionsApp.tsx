@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { EntityType } from '../../engine';
 import { ALL_TYPES } from '../../engine';
 import { DEFAULT_SETTINGS, settingsItem, type KestlerSettings } from '../../settings';
+import { BrandLogo } from '../../ui/BrandLogo';
 import { TYPE_EXAMPLES, TYPE_LABELS } from '../../ui/labels';
 import { fold } from '../../engine/normalize';
 
@@ -57,9 +58,10 @@ export function OptionsApp() {
     <main class="min-h-screen bg-kestler-bg font-kestler text-kestler-paper">
       <div class="mx-auto max-w-2xl px-6 py-12">
         <header class="mb-10 flex items-center gap-4">
-          <img src="/icon/128.png" alt="" class="size-12" />
           <div>
-            <h1 class="text-3xl font-semibold tracking-tight">Kestler</h1>
+            <h1 class="mb-2 flex">
+              <BrandLogo height={40} />
+            </h1>
             <p class="text-sm text-kestler-paper/60">
               Vos données sensibles restent sur votre ordinateur.
             </p>
