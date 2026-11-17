@@ -52,7 +52,7 @@
  * flou de ce qui est derrière, bordure fine et ombre douce pour le relief.
  */
 .kestler-dark {
-  --k-glass: rgb(53 53 53 / 0.72);
+  --k-glass: rgb(53 53 53 / 0.62);
   --k-glass-border: rgb(242 240 239 / 0.12);
   --k-glass-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.06),  /* reflet sur l'arête haute */
@@ -61,7 +61,7 @@
 }
 
 .kestler-light {
-  --k-glass: rgb(242 240 239 / 0.72);
+  --k-glass: rgb(242 240 239 / 0.62);
   --k-glass-border: rgb(53 53 53 / 0.12);
   --k-glass-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.7),
