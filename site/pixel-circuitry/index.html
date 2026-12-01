@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestler — Parlez à l'IA, gardez vos données pour vous</title>
+<meta name="description" content="Kestler est une extension Chrome et Edge qui remplace localement les données sensibles de vos messages par des jetons avant l'envoi à chatgpt.com et claude.ai, puis réaffiche les vraies valeurs dans la réponse.">
+<!--
+  Style « pixel-circuitry » : structure d'un guide de design console (blocs réglés,
+  index de chapitres, art en glyphes et en pixels), habillée aux couleurs de Kestler.
+  Page autonome : police et logo dans ./assets, aucune ressource externe, aucun appel réseau.
+-->
+<style>
+@font-face {
+  font-family: 'Montserrat';
+  src: url('assets/montserrat-latin-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ---------- Tokens : identité Kestler ---------- */
+:root {
+  --bg: #0f0f17;            /* fond Kestler */
+  --nav: #0a0a10;           /* barre du haut, un cran plus sombre */
+  --raised: #1b1b26;        /* ligne d'index active, en-têtes de groupe */
+  --seam: #353535;          /* gris Kestler : traits de 1 px entre cellules */
+  --seam-soft: #26262f;
+  --accent: #c084fc;        /* accent Kestler */
+  --accent-deep: #a66af0;   /* survol du bouton principal */
+  --accent-ink: #6d28d9;    /* violet lisible sur fond clair */
+  --lavender: #e9d5ff;
+  --paper: #f2f0ef;         /* blanc cassé Kestler */
+  --paper-rule: #dcd8d6;
+  --paper-hover: #e4e0de;
+  --white: #ffffff;
+  --body: rgb(242 240 239 / 0.78);
+  --muted: rgb(242 240 239 / 0.62);
+  --slate: #5c5a63;         /* texte discret sur papier */
+  --ink: #0f0f17;
+
+  --font: 'Montserrat', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(.4, 0, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--paper);
+  font-family: var(--font);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 30px;
+  letter-spacing: -0.01em;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+img, svg { display: block; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.tok { color: var(--accent); white-space: nowrap; }
+
+/* ---------- Boutons : rectangles de 6 px qui deviennent carrés au survol ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 16px;
+  border-radius: 6px; border: 0;
+  font: inherit; font-size: 14px; line-height: 20px; letter-spacing: 0;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 150ms var(--ease), border-radius 150ms var(--ease);
+}
+.btn:hover { border-radius: 0; }
+.btn-primary { background: var(--accent); color: var(--ink); font-weight: 500; }
+.btn-primary:hover { background: var(--accent-deep); }
+.btn-light { background: var(--paper); color: var(--ink); font-weight: 500; }
+.btn-light:hover { background: var(--paper-hover); }
+.btn-dark { background: var(--raised); color: var(--white); }
+.btn-dark:hover { background: var(--accent); color: var(--ink); }
+.btn-sm { height: 42px; padding: 0 20px; }
+.arrow { width: 14px; height: 14px; flex: none; }
+
+/* ---------- Barre du haut ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--nav);
+  border-bottom: 1px solid #1e1e24;
+}
+.topbar-inner {
+  max-width: 1512px; margin: 0 auto;
+  height: 80px; padding: 0 33px;
+  display: flex; align-items: center; gap: 40px;
+}
+.brand { display: flex; align-items: center; flex: none; }
+.brand img { width: 107px; height: 30px; }
+.nav-links { display: flex; gap: 28px; font-size: 16px; line-height: 1.5; letter-spacing: 0.01em; }
+.nav-links a { text-decoration: none; color: var(--body); transition: color 150ms var(--ease); }
+.nav-links a:hover { color: var(--paper); }
+.nav-actions { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+.badge {
+  font-size: 12px; line-height: 16px; color: var(--muted);
+  border: 1px solid var(--seam); border-radius: 6px; padding: 4px 8px; white-space: nowrap;
+}
+
+/* ---------- Ouverture : texte à gauche, sculpture de glyphes à droite ---------- */
+.hero {
+  position: relative; overflow: hidden;
+  max-width: 1512px; margin: 0 auto;
+  min-height: 625px;
+  display: grid; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+}
+/* Trame de points très discrète, qui s'efface en haut et en bas */
+.hero::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.4px);
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent);
+}
+.hero-copy {
+  position: relative; z-index: 2;
+  padding: 64px 32px 64px 112px;
+  max-width: 744px;
+}
+.eyebrow { font-size: 14px; line-height: 20px; color: var(--muted); letter-spacing: 0; }
+.hero .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.display {
+  font-size: clamp(40px, 4.7vw, 68px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  font-weight: 400;
+}
+.display .line { display: block; }
+.display .last { display: flex; align-items: center; gap: 0.22em; color: var(--paper); }
+.mark {
+  width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--accent); flex: none;
+  box-shadow: 0.62em -0.34em 0 -0.12em var(--accent);  /* un point qui se détache */
+  margin-right: 0.28em;
+}
+.rotator { color: var(--accent); white-space: nowrap; transition: opacity 220ms var(--ease); }
+.hero-support { max-width: 440px; margin-top: 28px; color: var(--body); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.hero-note { margin-top: 20px; font-size: 12px; line-height: 16px; color: var(--muted); }
+
+.hero-art { position: relative; min-height: 625px; }
+.sculpture {
+  position: absolute; top: 18px; right: 2%;
+  width: min(620px, 100%); height: auto; aspect-ratio: 620 / 600;
+}
+.dither { position: absolute; width: 12px; height: 12px; background:
+  repeating-linear-gradient(135deg, transparent 0 2px, rgb(242 240 239 / .16) 2px 3px); }
+
+/* Tuile de tâche : verre sombre, texte plein */
+.task {
+  position: absolute; z-index: 3;
+  left: -6%; top: 168px; width: 380px;
+  border: 1px solid #2a2a36; border-radius: 6px;
+  isolation: isolate;
+}
+.task::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: rgb(10 10 16 / 0.84);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.task-tabs { display: flex; border-bottom: 1px solid #2a2a36; }
+.task-tab {
+  flex: 1; height: 36px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 16px; letter-spacing: 0; color: var(--muted);
+  border-right: 1px solid #2a2a36; transition: color 150ms var(--ease), background 150ms var(--ease);
+}
+.task-tab:last-child { border-right: 0; }
+.task-tab[aria-selected="true"] { color: var(--paper); background: var(--raised); box-shadow: inset 0 -2px 0 var(--accent); }
+.task-body { padding: 16px 18px 14px; font-size: 14px; line-height: 24px; letter-spacing: -0.01em; min-height: 152px; }
+.task-panel[hidden] { display: none; }
+.task-who { font-size: 12px; line-height: 16px; color: var(--muted); margin-bottom: 6px; }
+.hl { background: rgb(192 132 252 / 0.18); color: var(--paper); border-radius: 3px; padding: 0 3px; box-shadow: inset 0 -1px 0 var(--accent); }
+.restored { border-bottom: 1px dotted var(--accent); }
+.task-foot {
+  display: flex; justify-content: space-between; gap: 12px;
+  border-top: 1px solid #2a2a36; padding: 8px 18px;
+  font-size: 12px; line-height: 16px; color: var(--muted);
+}
+
+/* ---------- Bandeau de compatibilité ---------- */
+.belt { border-top: 1px solid var(--seam); border-bottom: 1px solid var(--seam); }
+.belt-inner {
+  max-width: 1512px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.belt-cell {
+  height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-right: 1px solid var(--seam); text-align: center; padding: 0 12px;
+}
+.belt-cell:last-child { border-right: 0; }
+.belt-cell strong { font-weight: 500; font-size: 17px; line-height: 24px; letter-spacing: -0.01em; color: var(--paper); }
+.belt-cell span { font-size: 12px; line-height: 16px; color: var(--muted); }
+
+/* ---------- Index de chapitres + couloir de lecture ---------- */
+.indexed {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: 320px minmax(0, 1120px);
+}
+.index { position: relative; border-right: 1px solid var(--seam); }
+.index-frame {
+  position: sticky; top: 104px;
+  margin: 24px; width: 272px;
+  border: 1px solid var(--seam);
+}
+.index-title { padding: 12px 16px; font-size: 12px; line-height: 16px; color: var(--muted); border-bottom: 1px solid var(--seam); }
+.index a {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 52px; padding: 0 16px;
+  border-bottom: 1px solid var(--seam);
+  text-decoration: none; color: var(--muted);
+  transition: background 150ms var(--ease), color 150ms var(--ease);
+}
+.index a:last-child { border-bottom: 0; }
+.index a:hover { color: var(--paper); }
+.index a .arrow { opacity: 0; transition: opacity 150ms var(--ease); }
+.index a[aria-current="true"] { background: var(--raised); color: var(--paper); }
+.index a[aria-current="true"] .arrow { opacity: 1; color: var(--accent); }
+
+.lane { min-width: 0; }
+.chapter { padding: 52px 32px 80px; scroll-margin-top: 80px; }
+.chapter + .chapter { border-top: 1px solid var(--seam); }
+.chapter-lead { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 48px; }
+.chapter-lead .eyebrow { margin-bottom: 24px; }
+.heading { font-size: 46px; line-height: 1.02; letter-spacing: -0.03em; font-weight: 400; max-width: 820px; }
+.lead-support { margin-top: 20px; max-width: 620px; color: var(--body); }
+
+/* Matrice réglée : traits de 1 px entre cellules plates */
+.matrix {
+  display: grid; gap: 1px;
+  background: var(--seam); border: 1px solid var(--seam);
+}
+.matrix > * { background: var(--bg); }
+.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Fils convergents */
+.wires { margin-bottom: 48px; border: 1px solid var(--seam); background: var(--bg); }
+.wires svg { width: 100%; height: auto; }
+
+.step { padding: 32px; display: flex; flex-direction: column; gap: 16px; min-height: 300px; }
+.step-num { font-size: 12px; line-height: 16px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.feature-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 400; }
+.step p, .cell p { color: var(--body); }
+
+/* Cellule de capacité */
+.cell {
+  padding: 32px; min-height: 340px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+}
+.cell-top { display: flex; flex-direction: column; gap: 16px; }
+.cell-icon { width: 26px; height: 26px; color: var(--paper); }
+.cell-label { font-size: 14px; line-height: 20px; color: var(--accent); letter-spacing: 0; }
+.cell-example {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 13px; line-height: 20px; color: var(--muted);
+  border-top: 1px dashed var(--seam); padding-top: 16px;
+}
+.cell-example .arrow { color: var(--accent); }
+.footnote { margin-top: 20px; font-size: 14px; line-height: 24px; color: var(--muted); }
+
+/* Bande de chiffres */
+.metric { padding: 32px; min-height: 196px; display: flex; flex-direction: column; gap: 12px; }
+.metric-figure { font-size: 48px; line-height: 1; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.metric-caption { font-size: 14px; line-height: 24px; color: var(--muted); max-width: 280px; }
+
+/* Fenêtres empilées */
+.windows { position: relative; margin-top: 48px; height: 400px; }
+.win {
+  position: absolute; border: 1px solid #2a2a36; border-radius: 0;
+  background: #13131c; overflow: hidden;
+}
+.win-bar {
+  height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  font-size: 12px; line-height: 16px; color: var(--ink);
+}
+.win-bar i { width: 8px; height: 8px; border-radius: 50%; background: rgb(15 15 23 / .35); }
+.win-bar span { margin-left: 6px; font-weight: 500; }
+.win-back { left: 0; top: 0; width: 58%; height: 300px; opacity: .55; }
+.win-back .win-bar { background: var(--lavender); }
+.win-front { right: 0; top: 64px; width: 64%; }
+.win-front .win-bar { background: var(--accent); }
+.code { padding: 18px 20px; font-size: 13px; line-height: 24px; color: var(--body); }
+.code .k { color: var(--accent); }
+.vault { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.vault th, .vault td { text-align: left; padding: 12px 20px; border-bottom: 1px solid #23232d; font-weight: 400; }
+.vault th { font-size: 12px; line-height: 16px; color: var(--muted); }
+.vault td:first-child { color: var(--accent); white-space: nowrap; width: 38%; }
+.vault-foot { padding: 12px 20px; font-size: 12px; line-height: 16px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* ---------- Couture pixel entre sombre et papier ---------- */
+.pixel-seam { height: 93px; overflow: hidden; }
+.pixel-seam svg { width: 100%; height: 93px; }
+
+/* ---------- Chapitres papier ---------- */
+.paper { background: var(--paper); color: var(--ink); border-left: 1px solid var(--paper-rule); }
+.paper .eyebrow { color: var(--slate); }
+.paper .lead-support { color: #3b3a42; }
+.paper .chapter + .chapter, .chapter.paper + .chapter.paper { border-top: 1px solid var(--paper-rule); }
+.heading .accent-line { display: block; color: var(--accent-ink); }
+
+.verdicts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+  background: var(--paper-rule); border: 1px solid var(--paper-rule);
+}
+.verdict { background: var(--white); padding: 32px; }
+.verdict-head { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.verdict-head h3 { font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 500; }
+.chip { width: 22px; height: 22px; border-radius: 4px; display: grid; place-items: center; flex: none; }
+.chip svg { width: 12px; height: 12px; }
+.chip-yes { background: var(--accent-ink); color: var(--white); }
+.chip-part { background: var(--lavender); color: var(--accent-ink); }
+.chip-no { background: var(--paper); color: var(--ink); border: 1px solid var(--paper-rule); }
+.verdict li { font-size: 14px; line-height: 24px; color: #2c2b33; padding: 12px 0; border-top: 1px solid #ebe8e6; }
+.verdict li:first-child { border-top: 0; padding-top: 0; }
+.out-of-scope {
+  margin-top: 1px; background: var(--white); border: 1px solid var(--paper-rule); border-top: 0;
+  padding: 20px 32px; font-size: 14px; line-height: 24px; color: #2c2b33;
+}
+.out-of-scope strong { font-weight: 500; }
+.source { margin-top: 16px; font-size: 12px; line-height: 16px; color: var(--slate); }
+
+/* FAQ en deux colonnes réglées */
+.faq {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
+  background: var(--paper-rule); border: 1px solid var(--paper-rule);
+  align-items: start;
+}
+.faq details { background: var(--paper); min-height: 116px; height: 100%; }
+.faq summary {
+  list-style: none; cursor: pointer; position: relative;
+  min-height: 116px; padding: 24px 80px 24px 32px;
+  display: flex; align-items: center;
+  font-size: 18px; line-height: 26px; letter-spacing: -0.01em;
+  transition: background 150ms var(--ease);
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover, .faq summary:focus-visible { background: #f8f7f6; }
+.faq summary::after {
+  content: ''; position: absolute; right: 32px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 14px no-repeat;
+  color: var(--slate); transition: transform 150ms var(--ease), color 150ms var(--ease);
+}
+.faq summary:hover::after { color: var(--accent-ink); }
+.faq details[open] summary::after { transform: rotate(45deg); color: var(--accent-ink); }
+.faq .answer { padding: 0 32px 28px; font-size: 15px; line-height: 27px; color: #34333b; }
+.faq .answer code { font-family: inherit; color: var(--accent-ink); }
+
+/* ---------- Invitation finale : moitié texte, moitié pixels ---------- */
+.invite {
+  display: grid; grid-template-columns: 1fr 1fr; min-height: 382px;
+  border-top: 1px solid var(--seam);
+}
+.invite-copy { padding: 52px 32px; border-right: 1px solid var(--seam); display: flex; flex-direction: column; }
+.invite-copy p { margin-top: 24px; color: var(--body); max-width: 440px; }
+.invite-copy .hero-actions { margin-top: auto; padding-top: 32px; }
+.invite-art { position: relative; overflow: hidden; }
+.invite-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- Pied de page réglé ---------- */
+.footer { border-top: 1px solid var(--seam); }
+.footer-inner {
+  max-width: 1512px; margin: 0 auto;
+  display: grid; grid-template-columns: 400fr 315fr 315fr 410fr;
+}
+.fcol { padding: 32px; border-right: 1px solid var(--seam); font-size: 14px; line-height: 24px; letter-spacing: -0.01em; position: relative; }
+.fcol:last-child { border-right: 0; }
+.fcol h4 { margin: 0 0 12px; font-weight: 400; font-size: 14px; color: var(--muted); }
+.fcol ul { display: flex; flex-direction: column; gap: 10px; }
+.fcol a { text-decoration: none; color: var(--body); transition: color 150ms var(--ease); }
+.fcol a:hover { color: var(--paper); text-decoration: underline; text-decoration-color: var(--paper); }
+.fcol p { color: var(--body); }
+.fcol .quiet { color: var(--muted); font-size: 12px; line-height: 18px; margin-top: 16px; }
+.fcol-mascot { min-height: 280px; overflow: hidden; }
+.mascot { position: absolute; left: 32px; bottom: -14px; width: 150px; height: 112px; }
+.fcol .to-top {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; background: var(--paper); color: var(--ink);
+  border-radius: 0; margin-top: 24px;
+}
+.fcol .to-top:hover { background: var(--paper-hover); color: var(--ink); text-decoration: none; }
+.footer-base {
+  border-top: 1px solid var(--seam);
+  max-width: 1512px; margin: 0 auto; padding: 16px 32px;
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  font-size: 12px; line-height: 16px; color: var(--muted);
+}
+
+/* ---------- Adaptation ---------- */
+@media (max-width: 1279px) {
+  .indexed { grid-template-columns: minmax(0, 1fr); }
+  .index { display: none; }
+  .paper { border-left: 0; }
+}
+@media (max-width: 1180px) {
+  .hero-copy { padding-left: 48px; }
+  .task { left: -2%; width: 340px; }
+  .nav-links { gap: 20px; }
+}
+@media (max-width: 1023px) {
+  .nav-links { display: none; }
+  .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .hero-copy { padding: 48px 32px 16px; max-width: 680px; }
+  .hero-art { min-height: 560px; }
+  .sculpture { left: 50%; right: auto; transform: translateX(-50%); top: 0; width: min(560px, 100%); }
+  .task { left: 32px; top: auto; bottom: 32px; }
+  .belt-inner { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .belt-cell:nth-child(3) { border-right: 0; }
+  .belt-cell:nth-child(-n+3) { border-bottom: 1px solid var(--seam); }
+  .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .cell { min-height: 0; }
+  .verdicts { grid-template-columns: minmax(0, 1fr); }
+  .footer-inner { grid-template-columns: 1fr 1fr; }
+  .fcol:nth-child(2) { border-right: 0; }
+  .fcol:nth-child(-n+2) { border-bottom: 1px solid var(--seam); }
+}
+@media (max-width: 767px) {
+  .topbar-inner { padding: 0 20px; height: 64px; gap: 12px; }
+  .brand img { width: 93px; height: 26px; }
+  .nav-actions .btn-light, .nav-actions .badge { display: none; }
+  .nav-actions .btn { height: 38px; padding: 0 14px; }
+  .hero-copy { padding: 40px 20px 8px; }
+  .hero-support { margin-top: 24px; }
+  .hero-actions .btn { flex: 1 1 auto; }
+  .hero-art { min-height: 0; padding: 8px 20px 28px; display: flex; flex-direction: column; gap: 0; }
+  .sculpture { position: relative; left: auto; transform: none; width: 100%; margin: 0 auto; top: 0; }
+  .task { position: relative; left: auto; bottom: auto; top: auto; width: 100%; margin-top: -90px; }
+  .task-tab { font-size: 11px; padding: 0 4px; }
+  .task-foot { flex-direction: column; gap: 2px; }
+  .dither { display: none; }
+  .belt-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .belt-cell { border-bottom: 1px solid var(--seam); height: 80px; }
+  .belt-cell:nth-child(3) { border-right: 1px solid var(--seam); }
+  .belt-cell:nth-child(2n) { border-right: 0; }
+  .belt-cell:nth-last-child(-n+2) { border-bottom: 0; }
+  .chapter { padding: 44px 20px 56px; }
+  .chapter-lead { flex-direction: column; align-items: flex-start; margin-bottom: 32px; }
+  .heading { font-size: 32px; line-height: 1.08; }
+  .wires { display: none; }
+  .cols-4 { grid-template-columns: minmax(0, 1fr); }
+  .step { min-height: 0; padding: 24px; }
+  .cell, .metric { padding: 24px; }
+  .metric { min-height: 0; }
+  .windows { height: auto; display: flex; flex-direction: column; gap: 16px; }
+  .win { position: relative; width: 100%; left: auto; right: auto; top: auto; height: auto; }
+  .win-back { display: none; }
+  .vault th, .vault td { padding: 10px 14px; font-size: 13px; }
+  .vault td { overflow-wrap: anywhere; }
+  .verdict { padding: 24px; }
+  .out-of-scope { padding: 20px 24px; }
+  .faq { grid-template-columns: minmax(0, 1fr); }
+  .faq details, .faq summary { min-height: 0; }
+  .faq summary { padding: 22px 64px 22px 24px; font-size: 17px; }
+  .faq summary::after { right: 24px; }
+  .faq .answer { padding: 0 24px 24px; }
+  .invite { grid-template-columns: minmax(0, 1fr); }
+  .invite-copy { padding: 44px 20px; border-right: 0; border-bottom: 1px solid var(--seam); }
+  .invite-art { height: 220px; }
+  .footer-inner { grid-template-columns: minmax(0, 1fr); }
+  .fcol { border-right: 0; border-bottom: 1px solid var(--seam); padding: 28px 20px; }
+  .fcol:last-child { border-bottom: 0; }
+  .fcol-mascot { min-height: 230px; }
+  .mascot { left: 20px; }
+  .footer-base { padding: 16px 20px; }
+}
+@media (max-width: 400px) {
+  .display { font-size: 38px; }
+  .hero-actions .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- Pictogrammes réutilisés -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 14 14"><path d="M1 7h11M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-half" viewBox="0 0 12 12"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#haut" aria-label="Kestler, retour en haut"><img src="assets/logo-complet.svg" alt="Kestler" width="107" height="30"></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#fonctionnement">Fonctionnement</a>
+      <a href="#detection">Détection</a>
+      <a href="#local">100 % local</a>
+      <a href="#protection">Protection</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-actions">
+      <span class="badge">MVP · pas encore publié</span>
+      <a class="btn btn-light btn-sm" href="#">Ajouter à Edge</a>
+      <a class="btn btn-primary btn-sm" href="#">Ajouter à Chrome</a>
+    </div>
+  </div>
+</header>
+
+<main id="haut">
+  <!-- Ouverture -->
+  <section class="hero" aria-labelledby="titre">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Extension pour Chrome et Edge · chatgpt.com et claude.ai</p>
+      <h1 class="display" id="titre">
+        <span class="line">Parlez à l'IA,</span>
+        <span class="line">gardez pour vous</span>
+        <span class="line last"><span class="mark" aria-hidden="true"></span><span class="rotator" aria-hidden="true">vos IBAN</span><span class="sr-only">vos données sensibles</span></span>
+      </h1>
+      <p class="hero-support">Avant l'envoi d'un message, Kestler remplace sur votre ordinateur les emails, téléphones, IBAN et autres données sensibles par des jetons. L'IA répond avec ces jetons ; vous lisez la réponse avec les vraies valeurs.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#">Ajouter à Chrome</a>
+        <a class="btn btn-light" href="#fonctionnement">Voir le fonctionnement <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <p class="hero-note">L'extension n'est pas encore publiée : les liens d'installation seront actifs à sa sortie.</p>
+    </div>
+
+    <div class="hero-art">
+      <!-- Sculpture de glyphes : une bulle de message faite de données, qui se dissout en points -->
+      <canvas class="sculpture" id="sculpture" width="620" height="600" role="img" aria-label="Une bulle de message composée de caractères de données qui glissent vers la droite et se défont en points violets."></canvas>
+      <span class="dither" style="top:72px; right:6%" aria-hidden="true"></span>
+      <span class="dither" style="top:560px; right:38%" aria-hidden="true"></span>
+      <span class="dither" style="top:140px; left:6%; width:24px" aria-hidden="true"></span>
+
+      <!-- Tuile de tâche : un exemple concret, en trois temps -->
+      <div class="task" id="task">
+        <div class="task-tabs" role="tablist" aria-label="Exemple d'un message">
+          <button class="task-tab" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true">Votre message</button>
+          <button class="task-tab" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1">Envoyé à l'IA</button>
+          <button class="task-tab" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">Réponse affichée</button>
+        </div>
+        <div class="task-body">
+          <div class="task-panel" role="tabpanel" id="panel-0" aria-labelledby="tab-0">
+            <p class="task-who">Dans la zone de saisie</p>
+            <p>Écris une relance pour <span class="hl">Karim</span> (<span class="hl">karim.b@exemple.fr</span>, <span class="hl">06 12 34 56 78</span>) au sujet du virement sur <span class="hl">FR76 3000 6000 0112 3456 7890 189</span>.</p>
+          </div>
+          <div class="task-panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden>
+            <p class="task-who">Ce que reçoit le fournisseur d'IA</p>
+            <p>Écris une relance pour <span class="tok">[NOM_1]</span> (<span class="tok">[EMAIL_1]</span>, <span class="tok">[TEL_1]</span>) au sujet du virement sur <span class="tok">[IBAN_1]</span>.</p>
+          </div>
+          <div class="task-panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+            <p class="task-who">Ce que vous lisez à l'écran</p>
+            <p>Bonjour <span class="restored">Karim</span>, je reviens vers vous au sujet du virement sur <span class="restored">FR76 3000 6000 0112 3456 7890 189</span>. Joignable au <span class="restored">06 12 34 56 78</span>.</p>
+          </div>
+        </div>
+        <div class="task-foot"><span>« Karim » est dans vos mots-clés</span><span>4 données · 4 jetons</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bandeau : où et comment Kestler fonctionne (pas de logos de tiers) -->
+  <section class="belt" aria-label="Compatibilité">
+    <div class="belt-inner">
+      <div class="belt-cell"><strong>chatgpt.com</strong><span>site pris en charge</span></div>
+      <div class="belt-cell"><strong>claude.ai</strong><span>site pris en charge</span></div>
+      <div class="belt-cell"><strong>Chrome</strong><span>navigateur</span></div>
+      <div class="belt-cell"><strong>Edge</strong><span>navigateur</span></div>
+      <div class="belt-cell"><strong>Manifest V3</strong><span>format d'extension</span></div>
+      <div class="belt-cell"><strong>0 requête</strong><span>réseau émise</span></div>
+    </div>
+  </section>
+
+  <div class="indexed">
+    <aside class="index" aria-label="Chapitres">
+      <nav class="index-frame">
+        <p class="index-title">Sur cette page</p>
+        <a href="#fonctionnement" aria-current="true">Fonctionnement <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="#detection">Données détectées <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="#local">100 % local <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="#protection">Protégé, pas encore <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="#faq">Questions <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </nav>
+    </aside>
+
+    <div class="lane">
+      <!-- 1. Fonctionnement -->
+      <section class="chapter" id="fonctionnement" aria-labelledby="h-fonctionnement">
+        <div class="chapter-lead">
+          <div>
+            <p class="eyebrow">Fonctionnement</p>
+            <h2 class="heading" id="h-fonctionnement">Kestler s'intercale entre votre message et l'envoi</h2>
+            <p class="lead-support">Il passe avant le site au moment où vous envoyez. Si le message ne contient rien de sensible, il part normalement, sans fenêtre ni attente.</p>
+          </div>
+        </div>
+
+        <div class="wires" aria-hidden="true">
+          <svg id="wires" viewBox="0 0 1056 300"></svg>
+        </div>
+
+        <ol class="matrix cols-4" style="list-style:none; margin:0; padding:0">
+          <li class="step">
+            <span class="step-num">01</span>
+            <h3 class="feature-title">Interception à l'envoi</h3>
+            <p>Kestler écoute la touche Entrée, le bouton d'envoi et le formulaire, en phase de capture : il voit l'envoi avant le site.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">02</span>
+            <h3 class="feature-title">Une fenêtre de validation</h3>
+            <p>L'envoi est suspendu. Les données trouvées sont surlignées ; vous pouvez décocher celles qui n'en sont pas.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">03</span>
+            <h3 class="feature-title">Des jetons à la place</h3>
+            <p>« Envoyer anonymisé » réécrit le message avec <span class="tok">[EMAIL_1]</span>, <span class="tok">[TEL_1]</span>… puis relance l'envoi. Une même valeur garde le même jeton.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">04</span>
+            <h3 class="feature-title">Les vraies valeurs réaffichées</h3>
+            <p>Dans la réponse, les jetons redeviennent les vraies valeurs, même reformulés par l'IA (<span class="tok">[tel 1]</span>, <span class="tok">TEL-1</span>). Jamais dans un champ de saisie.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 2. Détection -->
+      <section class="chapter" id="detection" aria-labelledby="h-detection">
+        <div class="chapter-lead">
+          <div>
+            <p class="eyebrow">Données détectées</p>
+            <h2 class="heading" id="h-detection">Six types de données repérés avant de partir</h2>
+            <p class="lead-support">Des motifs précis, vérifiés par somme de contrôle quand elle existe, et la liste de mots que vous choisissez. Chaque type se désactive dans les réglages.</p>
+          </div>
+        </div>
+
+        <div class="matrix cols-3">
+          <article class="cell">
+            <div class="cell-top">
+              <svg class="cell-icon" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="6" width="20" height="14" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 7l10 7 10-7" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+              <span class="cell-label">[EMAIL_n]</span>
+              <h3 class="feature-title">Adresses email</h3>
+              <p>Toute adresse écrite dans le message, quel que soit le domaine.</p>
+            </div>
+            <p class="cell-example">jean.dupont@exemple.fr <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="tok">[EMAIL_1]</span></p>
+          </article>
+          <article class="cell">
+            <div class="cell-top">
+              <svg class="cell-icon" viewBox="0 0 26 26" aria-hidden="true"><rect x="8" y="3" width="10" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M11.5 19.5h3" stroke="currentColor" stroke-width="1.3"/></svg>
+              <span class="cell-label">[TEL_n]</span>
+              <h3 class="feature-title">Téléphones français</h3>
+              <p>Deux écritures du même numéro donnent un seul jeton. Un nombre de 10 chiffres commençant par 01 à 09 est vu comme un téléphone.</p>
+            </div>
+            <p class="cell-example">06 12 34 56 78 · +33 6 12 34 56 78 <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="tok">[TEL_1]</span></p>
+          </article>
+          <article class="cell">
+            <div class="cell-top">
+              <svg class="cell-icon" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 10l10-6 10 6M5 10v10M10 10v10M16 10v10M21 10v10M3 21h20" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+              <span class="cell-label">[IBAN_n]</span>
+              <h3 class="feature-title">IBAN</h3>
+              <p>Validés par leur clé (modulo 97) : une suite de chiffres au hasard n'est pas prise pour un IBAN.</p>
+            </div>
+            <p class="cell-example">FR76 3000 6000 0112 3456 7890 189 <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="tok">[IBAN_1]</span></p>
+          </article>
+          <article class="cell">
+            <div class="cell-top">
+              <svg class="cell-icon" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="6" width="20" height="14" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 17.5c.8-1.6 2-2.3 3.5-2.3s2.7.7 3.5 2.3M15 11h5M15 14.5h4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+              <span class="cell-label">[NIR_n]</span>
+              <h3 class="feature-title">N° de sécurité sociale</h3>
+              <p>La clé de contrôle est vérifiée, y compris pour les départements corses (2A, 2B).</p>
+            </div>
+            <p class="cell-example">1 85 05 78 006 084 91 <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="tok">[NIR_1]</span></p>
+          </article>
+          <article class="cell">
+            <div class="cell-top">
+              <svg class="cell-icon" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 13h19M13 3.5c3 3 3 16 0 19M13 3.5c-3 3-3 16 0 19" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+              <span class="cell-label">[IP_n]</span>
+              <h3 class="feature-title">Adresses IP</h3>
+              <p>IPv4 et IPv6, sous le même type de jeton.</p>
+            </div>
+            <p class="cell-example">192.168.1.10 · 2001:db8::1 <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="tok">[IP_1]</span> <span class="tok">[IP_2]</span></p>
+          </article>
+          <article class="cell">
+            <div class="cell-top">
+              <svg class="cell-icon" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 4h9l9 9-9 9-9-9z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/></svg>
+              <span class="cell-label">[NOM_n]</span>
+              <h3 class="feature-title">Vos mots-clés</h3>
+              <p>Noms, clients, projets : la liste que vous écrivez dans les réglages, reconnue sans tenir compte de la casse ni des accents.</p>
+            </div>
+            <p class="cell-example">Karim · KARIM · karim <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="tok">[NOM_1]</span></p>
+          </article>
+        </div>
+        <p class="footnote">Quand deux détections se chevauchent, la plus longue l'emporte, puis la plus spécifique (IBAN avant n° de sécurité sociale, avant téléphone, avant IP, avant email, avant mot-clé).</p>
+      </section>
+
+      <!-- 3. Local -->
+      <section class="chapter" id="local" aria-labelledby="h-local">
+        <div class="chapter-lead">
+          <div>
+            <p class="eyebrow">100 % local</p>
+            <h2 class="heading" id="h-local">Tout se passe dans votre navigateur</h2>
+            <p class="lead-support">L'analyse, les jetons et le coffre qui les relie aux vraies valeurs restent sur votre ordinateur. Aucun serveur Kestler, aucun compte, aucune mesure d'audience.</p>
+          </div>
+        </div>
+
+        <div class="matrix cols-3">
+          <div class="metric">
+            <span class="metric-figure">0</span>
+            <p class="metric-caption">requête réseau émise par l'extension : pas de CDN, pas de police en ligne, pas de télémétrie.</p>
+          </div>
+          <div class="metric">
+            <span class="metric-figure">&lt; 50 ms</span>
+            <p class="metric-caption">pour analyser 10 000 caractères, y compris des entrées conçues pour piéger les règles.</p>
+          </div>
+          <div class="metric">
+            <span class="metric-figure">En mémoire</span>
+            <p class="metric-caption">Le coffre jetons ↔ valeurs n'est jamais écrit sur le disque et s'efface à la fermeture du navigateur.</p>
+          </div>
+        </div>
+
+        <div class="windows" aria-label="Aperçu du coffre de session et de la politique de sécurité">
+          <div class="win win-back" aria-hidden="true">
+            <div class="win-bar"><i></i><i></i><i></i><span>manifest.json</span></div>
+            <div class="code">
+              <div>"content_security_policy": {</div>
+              <div>&nbsp;&nbsp;"extension_pages":</div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;"… <span class="k">connect-src 'none'</span> …"</div>
+              <div>},</div>
+              <div>"web_accessible_resources": <span class="k">[]</span></div>
+            </div>
+          </div>
+          <div class="win win-front">
+            <div class="win-bar"><i></i><i></i><i></i><span>Coffre de la session</span></div>
+            <table class="vault">
+              <thead><tr><th scope="col">Jeton</th><th scope="col">Vraie valeur</th></tr></thead>
+              <tbody>
+                <tr><td>[NOM_1]</td><td>Karim</td></tr>
+                <tr><td>[EMAIL_1]</td><td>karim.b@exemple.fr</td></tr>
+                <tr><td>[TEL_1]</td><td>06 12 34 56 78</td></tr>
+                <tr><td>[IBAN_1]</td><td>FR76 3000 6000 0112 3456 7890 189</td></tr>
+              </tbody>
+            </table>
+            <div class="vault-foot"><span>chrome.storage.session · mémoire uniquement</span><span>Un seul coffre pour toutes les conversations</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Couture : du sombre vers le papier -->
+      <div class="pixel-seam" data-from="#0f0f17" data-to="#f2f0ef" aria-hidden="true"></div>
+
+      <div class="paper">
+        <!-- 4. Protection -->
+        <section class="chapter paper" id="protection" aria-labelledby="h-protection" style="border-left:0">
+          <div class="chapter-lead">
+            <div>
+              <p class="eyebrow">Protégé, pas encore couvert</p>
+              <h2 class="heading" id="h-protection">Ce qui est protégé, <span class="accent-line">ce qui ne l'est pas encore</span></h2>
+              <p class="lead-support">Kestler empêche que les données sensibles détectées dans le texte d'un message arrivent chez le fournisseur d'IA. Il ne protège pas tout ce qui se passe dans la page du site.</p>
+            </div>
+          </div>
+
+          <div class="verdicts">
+            <div class="verdict">
+              <div class="verdict-head"><span class="chip chip-yes" aria-hidden="true"><svg><use href="#i-check"/></svg></span><h3>Protégé</h3></div>
+              <ul>
+                <li>Le fournisseur d'IA ne reçoit que des jetons pour les données détectées. Vérifié à la main sur ChatGPT et Claude.</li>
+                <li>Sur le réseau, le message ne contient que ces jetons, en plus du HTTPS du site.</li>
+                <li>Le coffre n'est jamais écrit sur le disque.</li>
+                <li>Une donnée prise à tort (un n° de commande vu comme un téléphone) se décoche dans la fenêtre de validation.</li>
+              </ul>
+            </div>
+            <div class="verdict">
+              <div class="verdict-head"><span class="chip chip-part" aria-hidden="true"><svg><use href="#i-half"/></svg></span><h3>En partie</h3></div>
+              <ul>
+                <li>Un même nom garde le même jeton partout : le fournisseur peut relier deux conversations à une même personne, sans savoir qui elle est.</li>
+                <li>Vos mots-clés sont enregistrés sur le disque, en clair.</li>
+                <li>Si un site change son interface, une nouvelle façon d'envoyer peut passer sans protection et sans alerte.</li>
+                <li>La règle <code>connect-src 'none'</code> couvre les pages de l'extension, pas le script injecté dans les sites : là, c'est le code qui garantit l'absence d'appel réseau.</li>
+              </ul>
+            </div>
+            <div class="verdict">
+              <div class="verdict-head"><span class="chip chip-no" aria-hidden="true"><svg><use href="#i-cross"/></svg></span><h3>Pas encore couvert</h3></div>
+              <ul>
+                <li>Ce que les scripts du site peuvent lire pendant la frappe, avant l'envoi.</li>
+                <li>Les vraies valeurs réaffichées : le site peut les relire.</li>
+                <li>Pièces jointes, images, fichiers, et long texte converti en pièce jointe.</li>
+                <li>Dictée vocale et mode voix.</li>
+                <li>Les données non reconnues : noms hors de votre liste, adresses postales, dates de naissance, cartes bancaires, SIRET, téléphones étrangers…</li>
+                <li>Le contexte : « le DRH de la mairie de X » peut suffire à identifier quelqu'un.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="out-of-scope"><strong>Hors périmètre :</strong> un ordinateur compromis (logiciel espion, autre extension malveillante, session ouverte laissée à quelqu'un) et les sites autres que chatgpt.com et claude.ai, auxquels l'extension n'a pas accès.</p>
+          <p class="source">D'après le modèle de menaces du projet, version du 17 novembre 2026.</p>
+        </section>
+
+        <!-- 5. FAQ -->
+        <section class="chapter paper" id="faq" aria-labelledby="h-faq" style="border-left:0">
+          <div class="chapter-lead">
+            <div>
+              <p class="eyebrow">Questions</p>
+              <h2 class="heading" id="h-faq">Les questions à poser avant d'installer</h2>
+            </div>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>Mes messages passent-ils par un serveur Kestler ?</summary>
+              <p class="answer">Non. Il n'y a pas de serveur Kestler. L'analyse et le remplacement se font dans votre navigateur ; seul le site (chatgpt.com ou claude.ai) reçoit le message, déjà anonymisé.</p>
+            </details>
+            <details>
+              <summary>Que se passe-t-il quand je ferme le navigateur ?</summary>
+              <p class="answer">Le coffre est effacé. Vos anciennes conversations réaffichent alors les jetons, comme <code>[TEL_1]</code>, au lieu des vraies valeurs. C'est le prix de n'avoir rien de sensible sur le disque.</p>
+            </details>
+            <details>
+              <summary>L'IA comprend-elle encore ma demande ?</summary>
+              <p class="answer">Oui pour la plupart des tâches : elle voit <code>[NOM_1]</code> à la place d'un nom et peut s'y référer. Le même nom garde le même jeton d'une conversation à l'autre.</p>
+            </details>
+            <details>
+              <summary>Et si Kestler rate une donnée, ou en voit une de trop ?</summary>
+              <p class="answer">Une donnée en trop se décoche dans la fenêtre de validation. Une donnée non reconnue part en clair : relisez la liste des types couverts et ajoutez vos noms sensibles en mots-clés.</p>
+            </details>
+            <details>
+              <summary>Sur quels sites et quels navigateurs ?</summary>
+              <p class="answer">chatgpt.com et claude.ai, dans Chrome et Edge. L'extension n'a pas accès aux autres sites.</p>
+            </details>
+            <details>
+              <summary>Comment l'installer ?</summary>
+              <p class="answer">Kestler est un MVP qui n'est pas encore publié sur les boutiques d'extensions. Les boutons d'installation de cette page seront reliés à sa sortie.</p>
+            </details>
+          </div>
+        </section>
+      </div>
+
+      <!-- Couture : du papier vers le sombre -->
+      <div class="pixel-seam" data-from="#f2f0ef" data-to="#0f0f17" aria-hidden="true"></div>
+
+      <!-- Invitation finale -->
+      <section class="invite" aria-labelledby="h-invite">
+        <div class="invite-copy">
+          <h2 class="heading" id="h-invite">Envoyez le message, gardez les données</h2>
+          <p>Kestler arrive pour Chrome et Edge. Toutes les détections sont actives dès l'installation ; vos mots-clés s'ajoutent quand vous voulez.</p>
+          <div class="hero-actions">
+            <a class="btn btn-light" href="#">Ajouter à Edge</a>
+            <a class="btn btn-primary" href="#">Ajouter à Chrome</a>
+          </div>
+        </div>
+        <div class="invite-art" aria-hidden="true"><svg id="pixels" preserveAspectRatio="xMinYMin slice"></svg></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="fcol">
+      <img src="assets/logo-complet.svg" alt="Kestler" width="107" height="30">
+      <p style="margin-top:20px">Anonymise localement les données sensibles de vos messages avant leur envoi à l'IA, puis réaffiche les vraies valeurs.</p>
+      <p class="quiet">MVP · extension pas encore publiée.</p>
+    </div>
+    <div class="fcol">
+      <h4>Sur cette page</h4>
+      <ul>
+        <li><a href="#fonctionnement">Fonctionnement</a></li>
+        <li><a href="#detection">Données détectées</a></li>
+        <li><a href="#local">100 % local</a></li>
+        <li><a href="#protection">Protégé, pas encore</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ul>
+    </div>
+    <div class="fcol fcol-mascot">
+      <h4>Installer</h4>
+      <ul>
+        <li><a href="#">Ajouter à Chrome</a></li>
+        <li><a href="#">Ajouter à Edge</a></li>
+      </ul>
+      <svg class="mascot" id="mascot" viewBox="0 0 150 112" aria-hidden="true"></svg>
+    </div>
+    <div class="fcol">
+      <h4>Principe</h4>
+      <p>Aucune requête réseau. Aucun compte. Aucune mesure d'audience. Cette page non plus n'en fait pas.</p>
+      <a class="to-top" href="#haut" aria-label="Revenir en haut"><svg class="arrow" aria-hidden="true" style="transform:rotate(-90deg)"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+  <div class="footer-base"><span>© 2026 Kestler</span><span>Fait pour les messages qu'on préfère ne pas envoyer tels quels.</span></div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Hasard déterministe : le dessin est le même à chaque chargement.
+  function rng(seed) {
+    return () => {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function el(name, attrs, parent) {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // ---------- Sculpture : bulle de message en glyphes qui dérivent et se dissolvent en points ----------
+  // Chaque caractère glisse de gauche à droite à sa propre vitesse. En avançant vers la droite,
+  // il se change en point violet, puis s'efface au bord de la bulle et réapparaît à gauche
+  // avec un nouveau caractère. La visibilité dépend de la forme : la bulle reste toujours lisible.
+  (function sculpture() {
+    const svg = document.getElementById('sculpture');
+    if (!svg) return;
+    const r = rng(17);
+    const source = 'karim.b@exemple.fr 06 12 34 56 78 FR76 3000 6000 0112 3456 7890 189 1 85 05 78 006 084 91 192.168.1.10 2001:db8::1 jean.dupont@exemple.fr +33 6 12 34 56 78 ';
+    const glyphs = source.replace(/ /g, '');
+    // Bulle : rectangle arrondi + queue en bas à gauche (distance signée, négative à l'intérieur)
+    const bx = 30, by = 60, bw = 430, bh = 380, br = 64;
+    function pointInTri(px, py, ax, ay, bx2, by2, cx, cy) {
+      const s = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);
+      const t = (bx2 - ax) * (py - ay) - (by2 - ay) * (px - ax);
+      if ((s < 0) !== (t < 0) && s !== 0 && t !== 0) return false;
+      const d = (cx - bx2) * (py - by2) - (cy - by2) * (px - bx2);
+      return d === 0 || (d < 0) === (s + t <= 0);
+    }
+    function sdBubble(x, y) {
+      const cx = bx + bw / 2, cy = by + bh / 2;
+      const qx = Math.abs(x - cx) - (bw / 2 - br), qy = Math.abs(y - cy) - (bh / 2 - br);
+      const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - br;
+      return pointInTri(x, y, 80, 420, 200, 420, 52, 548) ? Math.min(d, -14) : d;
+    }
+    // Plus on va vers la droite (et le haut), plus le glyphe devient un point
+    const dissolveAt = (x, y) => Math.max(0, (x - 250) / 220) * (0.65 + 0.35 * (1 - y / 560));
+
+    const ctx = svg.getContext('2d');
+    const particles = [];
+    const stepX = 13, stepY = 17;
+    for (let y = by - 10; y < 560; y += stepY) {
+      // Étendue de la bulle sur cette ligne
+      let xmin = Infinity, xmax = -Infinity;
+      for (let x = 0; x < 620; x += 2) if (sdBubble(x, y) < 4) { xmin = Math.min(xmin, x); xmax = Math.max(xmax, x); }
+      if (xmin === Infinity) continue;
+      for (let x = xmin - 10; x < xmax + 10; x += stepX) {
+        const p = { y: y + (r() - 0.5) * 5, xmin: xmin - 16, xmax: xmax + 12, x: x + (r() - 0.5) * 6, size: 10 + r() * 6 };
+        reset(p, false);
+        particles.push(p);
+      }
+    }
+    function reset(p, respawn) {
+      if (respawn) p.x = p.xmin - r() * 24;
+      p.speed = 10 + r() * 22;                 // px par seconde, propre à chaque caractère
+      p.ragged = r() * 14 - 4;                 // bord déchiqueté
+      p.threshold = r();                       // moment où il devient un point
+      p.mix = 0.6 + r() * 0.4;
+      p.dotAlpha = 0.35 + r() * 0.5;
+      p.color = r() < 0.05 ? '#c084fc' : '#b9b5c4';
+      p.ch = glyphs[Math.floor(r() * glyphs.length)];
+    }
+    // Netteté sur écran haute densité : la toile suit la taille affichée
+    function fit() {
+      const w = svg.clientWidth || 620, dpr = Math.min(2, window.devicePixelRatio || 1);
+      svg.width = Math.round(w * dpr); svg.height = Math.round(w * 600 / 620 * dpr);
+      ctx.setTransform(svg.width / 620, 0, 0, svg.height / 600, 0, 0);
+    }
+    function render() {
+      ctx.clearRect(0, 0, 620, 600);
+      ctx.textBaseline = 'alphabetic';
+      for (const p of particles) {
+        const d = sdBubble(p.x, p.y);
+        if (d > p.ragged) continue;            // hors de la bulle : invisible
+        const edge = Math.min(1, (p.ragged - d) / 12);   // fondu d'entrée et de sortie
+        const k = dissolveAt(p.x, p.y);
+        if (k * 0.95 > p.threshold) {
+          const rad = 1.6 + k * 3.6;
+          ctx.globalAlpha = p.dotAlpha * edge;
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y - 4, rad * 1.08, rad, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const depth = Math.min(1, -d / 46);
+          ctx.globalAlpha = (0.18 + depth * 0.42 * p.mix) * edge;
+          ctx.fillStyle = p.color;
+          ctx.font = p.size.toFixed(1) + 'px Montserrat, sans-serif';
+          ctx.fillText(p.ch, p.x, p.y);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    fit(); render();
+    window.addEventListener('resize', () => { fit(); render(); });
+    document.fonts && document.fonts.ready.then(render);   // redessine une fois la police chargée
+
+    if (reduce) return;   // mouvement réduit : dessin fixe
+    let visible = true, last = 0, raf = 0;
+    function frame(t) {
+      raf = 0;
+      const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
+      last = t;
+      for (const p of particles) {
+        p.x += p.speed * dt;
+        if (p.x > p.xmax) reset(p, true);
+      }
+      render();
+      if (visible) raf = requestAnimationFrame(frame);
+    }
+    // Ne calcule rien quand l'illustration n'est pas à l'écran
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) { last = 0; raf = requestAnimationFrame(frame); }
+    }).observe(svg);
+  })();
+
+  // ---------- Titre : la fin de ligne change de donnée ----------
+  (function rotator() {
+    const node = document.querySelector('.rotator');
+    if (!node || reduce) return;
+    const words = ['vos IBAN', 'vos emails', 'vos numéros', 'vos adresses IP', 'vos n° de sécu', 'vos mots-clés'];
+    let i = 0;
+    setInterval(() => {
+      node.style.opacity = '0';
+      setTimeout(() => { i = (i + 1) % words.length; node.textContent = words[i]; node.style.opacity = '1'; }, 220);
+    }, 2600);
+  })();
+
+  // ---------- Tuile de tâche : onglets accessibles + défilement automatique ----------
+  (function task() {
+    const tabs = Array.from(document.querySelectorAll('.task-tab'));
+    const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
+    let current = 0, timer = null, userTook = false;
+    function show(i, focus) {
+      current = i;
+      tabs.forEach((t, k) => {
+        const on = k === i;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[k].hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+    }
+    tabs.forEach((t, k) => {
+      t.addEventListener('click', () => { userTook = true; clearInterval(timer); show(k); });
+      t.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault(); userTook = true; clearInterval(timer);
+        show((current + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length, true);
+      });
+    });
+    if (!reduce) timer = setInterval(() => { if (!userTook) show((current + 1) % tabs.length); }, 3600);
+  })();
+
+  // ---------- Fils convergents : déclencheurs → Kestler → sites ----------
+  (function wires() {
+    const svg = document.getElementById('wires');
+    if (!svg) return;
+    const W = 1056, H = 300, cx = 600, cy = 150;
+    const seam = '#3a3a44', text = '#c9c6cf';
+    const inputs = [['Touche Entrée', 56], ['Bouton d\'envoi', 150], ['Formulaire', 244]];
+    const outputs = [['chatgpt.com', 92], ['claude.ai', 208]];
+    inputs.forEach(([label, y]) => {
+      el('path', { d: `M0 ${y} L200 ${y} C 360 ${y}, 420 ${cy}, ${cx - 64} ${cy}`, fill: 'none', stroke: seam, 'stroke-width': 1 }, svg);
+      el('rect', { x: 32, y: y - 22, width: 168, height: 44, fill: '#16161f', stroke: '#2e2e38' }, svg);
+      const t = el('text', { x: 116, y: y + 5, 'text-anchor': 'middle', 'font-size': 14, fill: text, 'font-family': 'Montserrat, sans-serif' }, svg);
+      t.textContent = label;
+    });
+    outputs.forEach(([label, y], i) => {
+      el('path', { id: 'wire-out-' + i, d: `M${cx + 64} ${cy} C ${cx + 180} ${cy}, ${cx + 200} ${y}, ${W - 220} ${y} L${W} ${y}`, fill: 'none', stroke: seam, 'stroke-width': 1 }, svg);
+      el('rect', { x: W - 220, y: y - 22, width: 168, height: 44, fill: '#16161f', stroke: '#2e2e38' }, svg);
+      const t = el('text', { x: W - 136, y: y + 5, 'text-anchor': 'middle', 'font-size': 14, fill: text, 'font-family': 'Montserrat, sans-serif' }, svg);
+      t.textContent = label;
+    });
+    // Traînée de jetons sur un fil de sortie
+    // Traînée de jetons qui suit le fil vers chatgpt.com
+    const trail = el('text', { 'font-size': 11, fill: '#c084fc', 'font-family': 'Montserrat, sans-serif', dy: -6 }, svg);
+    const tp = el('textPath', { href: '#wire-out-0', startOffset: '8%' }, trail);
+    tp.textContent = '[EMAIL_1]  [TEL_1]  [NOM_1]';
+    // Emblème central : double contour pointillé + points du logo
+    el('circle', { cx, cy, r: 62, fill: '#0f0f17', stroke: '#f2f0ef', 'stroke-width': 1.2, 'stroke-dasharray': '4 5' }, svg);
+    el('circle', { cx: cx + 4, cy: cy - 4, r: 70, fill: 'none', stroke: '#f2f0ef', 'stroke-opacity': 0.45, 'stroke-width': 1, 'stroke-dasharray': '3 6' }, svg);
+    [[-22, 22, 7], [-2, 8, 8.5], [18, -8, 10], [-20, -2, 5.5], [0, -16, 7], [20, -32, 8]].forEach(([dx, dy, s]) => {
+      el('ellipse', { cx: cx + dx, cy: cy + dy, rx: s * 1.1, ry: s, fill: '#c084fc' }, svg);
+    });
+    const cap = el('text', { x: cx, y: cy + 104, 'text-anchor': 'middle', 'font-size': 13, fill: '#a19ea8', 'font-family': 'Montserrat, sans-serif' }, svg);
+    cap.textContent = 'Kestler · dans votre navigateur';
+    const capL = el('text', { x: 116, y: 290, 'text-anchor': 'middle', 'font-size': 12, fill: '#8d8a95', 'font-family': 'Montserrat, sans-serif' }, svg);
+    capL.textContent = 'écoutés en phase de capture';
+    const capR = el('text', { x: W - 136, y: 268, 'text-anchor': 'middle', 'font-size': 12, fill: '#8d8a95', 'font-family': 'Montserrat, sans-serif' }, svg);
+    capR.textContent = 'reçoivent les jetons';
+  })();
+
+  // ---------- Coutures pixel entre sombre et papier ----------
+  document.querySelectorAll('.pixel-seam').forEach((box, n) => {
+    const from = box.dataset.from, to = box.dataset.to;
+    const r = rng(101 + n);
+    const W = 1120, H = 93, mid = 46;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice' }, box);
+    el('rect', { x: 0, y: 0, width: W, height: mid, fill: from }, svg);
+    el('rect', { x: 0, y: mid, width: W, height: H - mid, fill: to }, svg);
+    for (let i = 0; i < 520; i++) {
+      const x = r() * W;
+      const off = Math.pow(r(), 2.6) * mid * (r() < 0.5 ? -1 : 1);   // dense près de la ligne
+      const y = mid + off;
+      const s = 2 + Math.floor(r() * 5);
+      const color = off < 0 ? to : from;                              // débris de l'autre matière
+      const round = r() < 0.3;
+      if (round) el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (s / 2).toFixed(1), fill: color }, svg);
+      else el('rect', { x: x.toFixed(1), y: y.toFixed(1), width: s, height: s, fill: color }, svg);
+    }
+    // quelques éclats violets
+    for (let i = 0; i < 14; i++) {
+      el('rect', { x: (r() * W).toFixed(1), y: (mid - 6 + r() * 12).toFixed(1), width: 3, height: 3, fill: '#c084fc' }, svg);
+    }
+  });
+
+  // ---------- Champ de pixels de l'invitation ----------
+  (function pixels() {
+    const svg = document.getElementById('pixels');
+    if (!svg) return;
+    const r = rng(7);
+    const C = 31, cols = 24, rows = 13;
+    svg.setAttribute('viewBox', `0 0 ${cols * C} ${rows * C}`);
+    const defs = el('defs', {}, svg);
+    const stripe = el('pattern', { id: 'stripe', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    el('rect', { width: 1.5, height: 6, fill: 'rgba(242,240,239,0.32)' }, stripe);
+    const dots = el('pattern', { id: 'dots', width: 4, height: 4, patternUnits: 'userSpaceOnUse' }, defs);
+    el('circle', { cx: 2, cy: 2, r: 0.8, fill: 'rgba(192,132,252,0.75)' }, dots);
+    // Grille très discrète
+    for (let c = 1; c < cols; c++) el('line', { x1: c * C, y1: 0, x2: c * C, y2: rows * C, stroke: 'rgba(242,240,239,0.035)' }, svg);
+    for (let k = 1; k < rows; k++) el('line', { x1: 0, y1: k * C, x2: cols * C, y2: k * C, stroke: 'rgba(242,240,239,0.035)' }, svg);
+    const lit = [];
+    function cell(c, k, kind) {
+      const x = c * C, y = k * C;
+      let n;
+      if (kind === 'violet') n = el('rect', { x, y, width: C, height: C, fill: '#c084fc' }, svg);
+      else if (kind === 'lilac') n = el('rect', { x, y, width: C, height: C, fill: '#e9d5ff' }, svg);
+      else if (kind === 'stripe') n = el('rect', { x, y, width: C, height: C, fill: 'url(#stripe)' }, svg);
+      else if (kind === 'dots') n = el('rect', { x, y, width: C, height: C, fill: 'url(#dots)' }, svg);
+      else n = el('ellipse', { cx: x + C / 2, cy: y + C / 2, rx: C * 0.4, ry: C * 0.36, fill: '#c084fc', transform: `rotate(-14 ${x + C / 2} ${y + C / 2})` }, svg);
+      lit.push(n);
+    }
+    // Bande en équerre
+    [[14, 3], [15, 3], [16, 3], [16, 4], [16, 5]].forEach(([c, k], i) => cell(c, k, i === 2 ? 'lilac' : 'violet'));
+    [[4, 8, 'dots'], [6, 2, 'stripe'], [9, 10, 'violet'], [11, 6, 'dot'], [12, 1, 'lilac'], [19, 8, 'stripe'],
+     [20, 2, 'violet'], [21, 2, 'dots'], [22, 6, 'dot'], [18, 11, 'lilac'], [7, 5, 'dot'], [2, 11, 'stripe'],
+     [13, 9, 'dots'], [23, 10, 'violet'], [10, 3, 'stripe'], [17, 7, 'dot'], [3, 3, 'violet'], [0, 6, 'dots']]
+      .forEach(([c, k, kind]) => cell(c, k, kind));
+    // Petits points qui se détachent du bloc en équerre, comme le logo
+    [[17.3, 2.4, 6], [17.9, 1.6, 8], [18.7, 0.9, 10]].forEach(([c, k, s]) =>
+      el('ellipse', { cx: c * C, cy: k * C, rx: s * 1.1, ry: s, fill: '#c084fc', opacity: 0.9 }, svg));
+    if (!reduce) {
+      setInterval(() => {
+        const n = lit[Math.floor(Math.random() * lit.length)];
+        n.style.transition = 'opacity 600ms';
+        n.style.opacity = '0.25';
+        setTimeout(() => { n.style.opacity = '1'; }, 900);
+      }, 1400);
+    }
+  })();
+
+  // ---------- Mascotte du pied de page : une goutte imprimée en caractères ----------
+  (function mascot() {
+    const svg = document.getElementById('mascot');
+    if (!svg) return;
+    const r = rng(3);
+    const chars = '.:·+#@0';
+    const cx = 75, cy = 70, rx = 64, ry = 56;
+    const holes = [[55, 52, 6, 8], [95, 52, 6, 8]];
+    for (let y = 12; y < 112; y += 6) {
+      for (let x = 8; x < 145; x += 4.4) {
+        const inside = ((x - cx) ** 2) / rx ** 2 + ((y - cy) ** 2) / ry ** 2 < 1;
+        if (!inside) continue;
+        if (holes.some(([hx, hy, hw, hh]) => ((x - hx) ** 2) / hw ** 2 + ((y - hy) ** 2) / hh ** 2 < 1)) continue;
+        // sourire
+        const sx = x - cx, sy = y - 74;
+        if (Math.abs(sx) < 20 && sy > 0 && sy < 9 && Math.abs(sy - (sx * sx) / 60 - 2) < 3) continue;
+        const t = el('text', { x: x.toFixed(1), y, 'font-size': 6, fill: '#6b6873', 'font-family': 'Montserrat, sans-serif' }, svg);
+        t.textContent = chars[Math.floor(r() * chars.length)];
+      }
+    }
+  })();
+
+  // ---------- Index : ligne active selon le chapitre lu ----------
+  (function index() {
+    const links = Array.from(document.querySelectorAll('.index a'));
+    if (!links.length) return;
+    const sections = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
+    // Chapitre actif = le dernier dont le haut a passé 40 % de la hauteur de la fenêtre
+    function update() {
+      const line = window.innerHeight * 0.4;
+      let active = 0;
+      sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top < line) active = i; });
+      links.forEach((a, i) => { if (i === active) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }
+    let queued = false;
+    window.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; update(); });
+    }, { passive: true });
+    update();
+  })();
+})();
+</script>
+</body>
+</html>

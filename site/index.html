@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestler — Utilisez l'IA sans lui confier vos données</title>
+<meta name="description" content="Kestler anonymise localement les données sensibles de vos messages avant leur envoi à ChatGPT et Claude, puis réaffiche les vraies valeurs dans la réponse. 100 % local, zéro réseau.">
+<!-- Page 100 % autonome : police et logo servis depuis ./assets, aucune ressource externe. -->
+<style>
+@font-face {
+  font-family: 'Montserrat';
+  src: url('assets/montserrat-latin-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ---------- Tokens (identité Kestler, structure inspirée du guide) ---------- */
+:root {
+  --bg: #0f0f17;              /* fond principal Kestler */
+  --infra: #17171f;           /* barre de navigation et pied de page */
+  --accent: #c084fc;          /* accent Kestler */
+  --accent-deep: #8b5cf6;
+  --gray: #353535;
+  --paper: #f2f0ef;           /* blanc cassé Kestler */
+  --muted: rgb(242 240 239 / 0.7);
+  --rule: rgb(242 240 239 / 0.16);
+  --panel: rgb(192 132 252 / 0.12);
+  --panel-strong: rgb(192 132 252 / 0.2);
+  --ink: #0f0f17;
+
+  --font: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--paper);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.0015em;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; }
+img, svg { display: block; }
+
+.container { max-width: 1276px; margin: 0 auto; padding: 0 22px; }
+.section { padding: 96px 0; }
+.center { text-align: center; }
+.muted { color: var(--muted); }
+.hl { color: var(--accent); }
+
+/* ---------- Typographie ---------- */
+.display { font-size: 142px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+.chapter { font-size: 72px; line-height: 1; font-weight: 600; letter-spacing: -0.005em; margin: 0; }
+.heading { font-size: 43px; line-height: 49px; font-weight: 600; letter-spacing: -0.001em; margin: 0; }
+.heading-sm { font-size: 35px; line-height: 1.2; font-weight: 600; margin: 0; }
+.lead { font-size: 29px; line-height: 39px; font-weight: 300; margin: 0; }
+.body-lg { font-size: 20px; line-height: 1.4; font-weight: 400; margin: 0; }
+.card-title { font-size: 20px; line-height: 1.4; font-weight: 600; margin: 0; }
+.stat { font-size: 69px; line-height: 71px; font-weight: 300; letter-spacing: -0.005em; margin: 0; }
+.caption { font-size: 13px; line-height: 20px; letter-spacing: 0.0045em; }
+
+/* ---------- Boutons capsule ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 52px; padding: 12px 32px; border-radius: 26px;
+  font: 400 20px/1.4 var(--font); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent;
+  transition: color .1s ease, background-color .1s ease, border-color .1s ease;
+}
+.btn-primary { background: var(--paper); color: var(--ink); }
+.btn-primary:hover { background: #fff; }
+.btn-outline { background: transparent; color: var(--paper); border-color: rgb(242 240 239 / 0.5); }
+.btn-outline:hover { border-color: var(--paper); background: rgb(242 240 239 / 0.06); }
+.btn-sm { height: 40px; padding: 8px 20px; border-radius: 20px; font-size: 16px; }
+.btn-buy { background: var(--accent); color: var(--ink); width: 100%; font-weight: 600; }
+.btn-buy:hover { background: #cf9dfd; }
+.btn-dark { background: var(--ink); color: var(--paper); width: 100%; }
+.btn-dark:hover { background: #24242f; }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(192 132 252 / 0.35), 0 0 18px rgb(192 132 252 / 0.5); }
+.actions { display: flex; gap: 16px; flex-wrap: wrap; }
+.actions.center { justify-content: center; }
+
+/* ---------- Navigation ---------- */
+.nav { background: var(--infra); position: sticky; top: 0; z-index: 20; }
+.nav .container { display: flex; align-items: center; height: 72px; gap: 16px; }
+.nav-logo img { height: 30px; width: auto; }
+.nav-links { display: flex; margin-left: auto; align-items: center; }
+.nav-links a {
+  display: flex; align-items: center; height: 72px; padding: 0 12px;
+  text-decoration: none; font-size: 17px; opacity: 0.7; transition: opacity .1s;
+}
+.nav-links a:hover, .nav-links a:focus-visible { opacity: 1; outline: none; }
+.nav-links a.btn { height: 40px; padding: 8px 20px; margin-left: 12px; opacity: 1; }
+
+/* ---------- Sculpture lumineuse ---------- */
+.sculpt { position: absolute; pointer-events: none; }
+.sculpt svg { width: 100%; height: 100%; overflow: visible; }
+
+/* ---------- Ouverture ---------- */
+.hero { position: relative; min-height: 816px; display: flex; align-items: center; overflow: hidden; }
+.hero .sculpt { width: 720px; height: 720px; left: 50%; top: 50%; transform: translate(-50%, -52%); }
+.hero-inner { position: relative; z-index: 1; padding: 120px 0 112px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--rule); background: rgb(15 15 23 / 0.6); backdrop-filter: blur(8px);
+  border-radius: 20px; padding: 6px 16px; font-size: 14px; color: var(--muted); margin-bottom: 32px;
+}
+.pill b { color: var(--paper); font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.hero h1, .hero .lead { text-shadow: 0 2px 24px rgb(15 15 23 / 0.8); }
+.hero .lead { max-width: 916px; margin-top: 24px; color: rgb(242 240 239 / 0.85); }
+.hero .actions { margin-top: 48px; }
+.hero-note { margin-top: 20px; color: var(--muted); font-size: 14px; }
+
+/* ---------- Bandeau « compatible » ---------- */
+.compat { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.compat .container { display: flex; align-items: center; justify-content: center; gap: 48px; padding-top: 28px; padding-bottom: 28px; flex-wrap: wrap; }
+.compat span { color: var(--muted); font-size: 16px; }
+.compat strong { font-weight: 600; font-size: 20px; color: var(--paper); opacity: 0.9; }
+
+/* ---------- En-têtes de section ---------- */
+.sec-head { max-width: 916px; }
+.sec-head .body-lg, .sec-head .lead { margin-top: 24px; color: var(--muted); }
+.sec-head + * { margin-top: 48px; }
+.sec-head.center { margin-left: auto; margin-right: auto; }
+
+/* ---------- Panneau large ---------- */
+.wide-panel {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  background: var(--panel); border-radius: 24px; padding: 48px;
+}
+.wide-panel .body-lg { margin-top: 24px; color: var(--muted); }
+.wide-panel .actions { margin-top: 32px; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-content: start; }
+.tile {
+  background: var(--bg); border-radius: 16px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 6px; border: 1px solid rgb(192 132 252 / 0.12);
+}
+.tile .t-name { font-weight: 600; font-size: 16px; }
+.tile .t-ex { font-size: 13px; line-height: 20px; color: var(--muted); }
+.token {
+  display: inline-block; align-self: flex-start; font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--accent); background: rgb(192 132 252 / 0.12); border-radius: 6px; padding: 2px 8px;
+}
+
+/* ---------- Carrés riches ---------- */
+.squares { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 32px; }
+.square {
+  position: relative; overflow: hidden; border-radius: 32px; background: var(--panel);
+  aspect-ratio: 1 / 1; padding: 40px; display: flex; flex-direction: column;
+}
+.square::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 70% 100%, rgb(139 92 246 / 0.55), rgb(192 132 252 / 0.12) 45%, transparent 70%);
+}
+.square .grain { position: absolute; inset: 0; opacity: 0.16; mix-blend-mode: overlay; }
+.square .speckles { position: absolute; inset: 0; }
+.square > p, .square > div.ui { position: relative; z-index: 1; }
+.square .lead { max-width: 480px; }
+.square .eyebrow { font-size: 14px; color: var(--accent); font-weight: 600; margin: 0 0 12px; position: relative; z-index: 1; }
+.ui {
+  margin-top: auto; background: rgb(15 15 23 / 0.92); border-radius: 24px; padding: 22px;
+  border: 1px solid rgb(242 240 239 / 0.1); box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  font-size: 15px; line-height: 1.6;
+}
+.ui-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ui-bar img { height: 18px; width: auto; }
+.ui-bar .sp { margin-left: auto; font-size: 12px; color: var(--muted); }
+.ui-msg { background: rgb(242 240 239 / 0.05); border-radius: 12px; padding: 14px 16px; color: rgb(242 240 239 / 0.9); }
+.mark { color: var(--accent); background: rgb(192 132 252 / 0.14); border-radius: 4px; padding: 0 4px; font-weight: 600; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.chip { font-size: 12px; border: 1px solid var(--rule); border-radius: 12px; padding: 3px 10px; color: var(--muted); }
+.chip b { color: var(--accent); font-weight: 600; }
+.ui-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.ui-actions span { font-size: 13px; border-radius: 16px; padding: 6px 14px; }
+.ui-actions .ghost { color: var(--muted); }
+.ui-actions .go { background: var(--accent); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 3px rgb(192 132 252 / 0.25), 0 0 18px rgb(192 132 252 / 0.45); }
+.ui-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.ui-row:last-child { border-bottom: 0; }
+.ui-row .who { font-size: 12px; color: var(--muted); padding-top: 2px; }
+.ui-row code { font-family: inherit; color: var(--accent); font-weight: 600; }
+
+/* ---------- Cartes ---------- */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.card { background: var(--panel); border-radius: 16px; padding: 24px; }
+.card .card-title { margin-top: 20px; }
+.card p.desc { margin: 8px 0 0; color: var(--muted); }
+.card .icon { width: 48px; height: 48px; color: var(--paper); }
+.step-n { font-size: 14px; font-weight: 600; color: var(--accent); }
+
+/* ---------- Preuves chiffrées ---------- */
+.stat-card { background: var(--panel); border-radius: 16px; padding: 32px 24px; }
+.stat-card p.desc { margin: 4px 0 0; color: var(--muted); }
+.stat .unit { font-size: 34px; }
+
+/* ---------- Transparence ---------- */
+.honest { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.honest .col { border-radius: 24px; padding: 40px; }
+.honest .yes { background: var(--panel); }
+.honest .no { border: 1px solid var(--rule); }
+.honest h3 { margin: 0 0 24px; }
+.honest ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+.honest li { display: grid; grid-template-columns: 24px 1fr; gap: 14px; }
+.honest li b { display: block; font-weight: 600; }
+.honest li span { color: var(--muted); }
+.honest svg { width: 22px; height: 22px; margin-top: 2px; }
+.honest-foot { margin-top: 32px; color: var(--muted); }
+.honest-foot b { color: var(--paper); font-weight: 600; }
+
+/* ---------- FAQ ---------- */
+.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.faq details { border-bottom: 1px solid var(--rule); }
+.faq summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 52px; padding: 18px 0; font-size: 20px; font-weight: 600; line-height: 1.4;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; font-weight: 300; font-size: 28px; color: var(--accent); transition: transform .15s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: 0 0 22px; color: var(--muted); }
+
+/* ---------- Fermeture ---------- */
+.closing { position: relative; overflow: hidden; background-image: linear-gradient(rgb(0 0 0 / 0) 5%, #241a4a); padding: 140px 0 120px; }
+.closing .sculpt { width: 520px; height: 520px; right: -140px; bottom: -200px; opacity: 0.7; }
+.closing .container { position: relative; z-index: 1; }
+.closing .body-lg { color: var(--muted); max-width: 640px; margin: 24px auto 0; }
+.closing .actions { margin-top: 40px; }
+
+/* ---------- Pied de page ---------- */
+.footer { background: var(--infra); padding: 64px 0 64px; }
+.dir { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 32px; }
+.dir h4 { margin: 0 0 12px; font-size: 13px; line-height: 20px; font-weight: 600; }
+.dir ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dir a { color: var(--muted); text-decoration: none; font-size: 13px; line-height: 20px; border-bottom: 1px solid transparent; padding-bottom: 1px; }
+.dir a:hover { color: var(--paper); border-bottom-color: var(--rule); }
+.dir .brand img { height: 28px; width: auto; }
+.dir .brand p { color: var(--muted); font-size: 13px; line-height: 20px; margin: 16px 0 0; max-width: 260px; }
+.foot-bottom { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.foot-bottom .zero { display: inline-flex; gap: 8px; align-items: center; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .display { font-size: 112px; }
+  .chapter { font-size: 56px; }
+  .square { aspect-ratio: auto; min-height: 560px; }
+  .dir { grid-template-columns: repeat(3, 1fr); }
+  .dir .brand { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .nav-links a { display: none; }
+  .display { font-size: 76px; }
+  .chapter { font-size: 42px; line-height: 1.05; }
+  .heading { font-size: 32px; line-height: 38px; }
+  .heading-sm { font-size: 26px; }
+  .lead { font-size: 21px; line-height: 30px; }
+  .stat { font-size: 54px; line-height: 58px; }
+  .section { padding: 72px 0; }
+  .hero { min-height: 0; }
+  .hero .sculpt { width: 460px; height: 460px; }
+  .hero-inner { padding: 88px 0 80px; }
+  .wide-panel, .squares, .grid-3, .honest, .faq { grid-template-columns: 1fr; }
+  .wide-panel { padding: 28px; }
+  .square { padding: 28px; min-height: 0; }
+  .honest .col { padding: 28px; }
+  .compat .container { gap: 20px 32px; }
+}
+@media (max-width: 860px) { .nav-links a.btn { display: inline-flex; } }
+@media (max-width: 520px) {
+  .display { font-size: 60px; }
+  .pill-extra { display: none; }
+  .hero .sculpt { width: 400px; height: 400px; opacity: 0.75; }
+  .hero .lead { font-size: 19px; line-height: 28px; }
+  .hero .actions .btn { width: 100%; }
+  .tiles { grid-template-columns: 1fr; }
+  .dir { grid-template-columns: 1fr 1fr; }
+  .btn { font-size: 17px; padding: 12px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<!-- ===================== Navigation ===================== -->
+<nav class="nav" aria-label="Navigation principale">
+  <div class="container">
+    <a class="nav-logo" href="#" aria-label="Kestler, accueil"><img src="assets/logo.svg" alt="Kestler" width="107" height="30"></a>
+    <div class="nav-links">
+      <a href="#fonctionnement">Fonctionnement</a>
+      <a href="#detections">Détections</a>
+      <a href="#securite">Sécurité</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-primary btn-sm" href="#installer">Installer</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== Ouverture ===================== -->
+<header class="hero">
+  <div class="sculpt" data-sculpt="hero" aria-hidden="true"></div>
+  <div class="container hero-inner">
+    <span class="pill"><span class="dot"></span>Extension pour <b>ChatGPT</b> et <b>Claude</b><span class="pill-extra"> · Chrome et Edge</span></span>
+    <h1 class="display">Kestler</h1>
+    <p class="lead">Utilisez l'IA sans lui confier vos données. Kestler anonymise votre message sur votre ordinateur avant l'envoi, puis réaffiche les vraies valeurs dans la réponse.</p>
+    <div class="actions center">
+      <a class="btn btn-primary" href="#installer">Ajouter à Chrome</a>
+      <a class="btn btn-outline" href="#fonctionnement">Voir comment ça marche</a>
+    </div>
+    <p class="hero-note">Aucun compte · Aucun serveur · Aucune donnée envoyée à Kestler</p>
+  </div>
+</header>
+
+<div class="compat">
+  <div class="container">
+    <span>Fonctionne sur</span>
+    <strong>chatgpt.com</strong>
+    <strong>claude.ai</strong>
+    <span>dans</span>
+    <strong>Chrome</strong>
+    <strong>Edge</strong>
+  </div>
+</div>
+
+<main>
+
+<!-- ===================== Promesse + panneau large ===================== -->
+<section class="section" id="detections">
+  <div class="container">
+    <div class="sec-head">
+      <h2 class="chapter">Vos données restent <span class="hl">chez vous</span>.</h2>
+      <p class="lead">Ce n'est pas une promesse, c'est l'architecture : Kestler n'a aucun serveur et n'émet aucune requête. Tout se passe dans votre navigateur.</p>
+    </div>
+
+    <div class="wide-panel">
+      <div>
+        <h3 class="heading">Ce que Kestler repère avant l'envoi</h3>
+        <p class="body-lg">Chaque donnée détectée est remplacée par un jeton neutre. La même valeur garde le même jeton, même écrite autrement : « 06 12… » et « +33 6… » deviennent tous deux <span class="token">[TEL_1]</span>.</p>
+        <p class="body-lg">Les IBAN et numéros de sécurité sociale sont validés par leur clé de contrôle, pour éviter les fausses alertes.</p>
+        <div class="actions"><a class="btn btn-outline btn-sm" href="#securite">Ce qui n'est pas encore détecté</a></div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><span class="token">[EMAIL_1]</span><span class="t-name">Adresses email</span><span class="t-ex">jean.dupont@exemple.fr</span></div>
+        <div class="tile"><span class="token">[TEL_1]</span><span class="t-name">Téléphones</span><span class="t-ex">06 12 34 56 78, +33 1 42 68 53 00</span></div>
+        <div class="tile"><span class="token">[IBAN_1]</span><span class="t-name">IBAN</span><span class="t-ex">FR76 3000 6000 0112 3456 7890 189</span></div>
+        <div class="tile"><span class="token">[NIR_1]</span><span class="t-name">N° de sécurité sociale</span><span class="t-ex">1 85 05 78 006 084 91</span></div>
+        <div class="tile"><span class="token">[IP_1]</span><span class="t-name">Adresses IP</span><span class="t-ex">192.168.1.10, 2001:db8::1</span></div>
+        <div class="tile"><span class="token">[NOM_1]</span><span class="t-name">Vos mots-clés</span><span class="t-ex">Noms de clients, de projets, de patients…</span></div>
+      </div>
+    </div>
+
+    <!-- Carrés riches : l'interface réelle -->
+    <div class="squares" id="fonctionnement">
+      <div class="square">
+        <svg class="grain" aria-hidden="true"><filter id="n1"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n1)"/></svg>
+        <svg class="speckles" data-speckles aria-hidden="true"></svg>
+        <p class="eyebrow">Avant l'envoi</p>
+        <p class="lead">Vous appuyez sur Entrée : Kestler intercepte l'envoi et vous montre ce qu'il a trouvé.</p>
+        <div class="ui" role="img" aria-label="Aperçu de la fenêtre de protection Kestler">
+          <div class="ui-bar"><img src="assets/logo.svg" alt=""><span class="sp">3 données détectées</span></div>
+          <div class="ui-msg">Rédige un mail à <span class="mark">Karim Benali</span> pour lui confirmer le virement sur <span class="mark">FR76 3000 6000 0112 3456 7890 189</span>. Il peut me joindre au <span class="mark">06 12 34 56 78</span>.</div>
+          <div class="chips"><span class="chip"><b>✓</b> Mot-clé</span><span class="chip"><b>✓</b> IBAN</span><span class="chip"><b>✓</b> Téléphone</span></div>
+          <div class="ui-actions"><span class="ghost">Envoyer tel quel</span><span class="go">Envoyer anonymisé</span></div>
+        </div>
+      </div>
+      <div class="square">
+        <svg class="grain" aria-hidden="true"><filter id="n2"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n2)"/></svg>
+        <svg class="speckles" data-speckles aria-hidden="true"></svg>
+        <p class="eyebrow">Après la réponse</p>
+        <p class="lead">L'IA ne reçoit que des jetons. À l'écran, vous lisez la réponse avec vos vraies valeurs.</p>
+        <div class="ui" role="img" aria-label="Comparaison entre ce que reçoit l'IA et ce que vous lisez">
+          <div class="ui-row"><span class="who">Envoyé à l'IA</span><span>Bonjour <code>[NOM_1]</code>, je vous confirme le virement sur <code>[IBAN_1]</code>. Appelez-moi au <code>[TEL_1]</code>.</span></div>
+          <div class="ui-row"><span class="who">Ce que vous lisez</span><span>Bonjour <span class="mark">Karim Benali</span>, je vous confirme le virement sur <span class="mark">FR76 3000 …</span>. Appelez-moi au <span class="mark">06 12 34 56 78</span>.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Trois étapes ===================== -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="sec-head">
+      <h2 class="heading">Rien ne change dans votre façon d'écrire</h2>
+      <p class="body-lg">Pas de nouvelle application, pas de copier-coller. Kestler s'intercale au moment de l'envoi, uniquement quand c'est nécessaire.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card">
+        <svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="6"/><path d="M14 20h20M14 28h12"/></svg>
+        <h3 class="card-title"><span class="step-n">1 · </span>Vous écrivez normalement</h3>
+        <p class="desc">Dans ChatGPT ou Claude, comme d'habitude. Si rien de sensible n'est détecté, le message part sans aucune interruption.</p>
+      </article>
+      <article class="card">
+        <svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 5l15 6v11c0 10-6.5 17.5-15 21-8.5-3.5-15-11-15-21V11z"/><path d="M17 24l5 5 9-10"/></svg>
+        <h3 class="card-title"><span class="step-n">2 · </span>Vous validez en un clic</h3>
+        <p class="desc">Les données repérées sont surlignées. Décochez une fausse alerte si besoin, puis « Envoyer anonymisé » : le texte est réécrit avec des jetons.</p>
+      </article>
+      <article class="card">
+        <svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 24a16 16 0 0 1 27.3-11.3L40 17M40 8v9h-9"/><path d="M40 24a16 16 0 0 1-27.3 11.3L8 31M8 40v-9h9"/></svg>
+        <h3 class="card-title"><span class="step-n">3 · </span>La réponse revient en clair</h3>
+        <p class="desc">Kestler remplace les jetons par vos valeurs dans la réponse affichée, même si l'IA les a reformulés : <span class="token">[tel 1]</span>, <span class="token">TEL-1</span>…</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Preuves chiffrées ===================== -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="sec-head">
+      <h2 class="heading">Mesurable, vérifiable</h2>
+      <p class="body-lg">Des garanties tirées du code de l'extension, pas d'un slogan.</p>
+    </div>
+    <div class="grid-3">
+      <div class="stat-card"><p class="stat">0</p><p class="desc">requête réseau émise par Kestler. Pas de serveur, pas d'analytics, pas de télémétrie ; la police et les images sont dans le paquet.</p></div>
+      <div class="stat-card"><p class="stat">&lt; 50<span class="unit"> ms</span></p><p class="desc">pour analyser un message de 10 000 caractères, y compris sur des textes conçus pour piéger la détection.</p></div>
+      <div class="stat-card"><p class="stat">0<span class="unit"> octet</span></p><p class="desc">de correspondance jeton ↔ valeur écrit sur votre disque. Le coffre vit en mémoire et s'efface à la fermeture du navigateur.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Transparence ===================== -->
+<section class="section" id="securite" style="padding-top:0">
+  <div class="container">
+    <div class="sec-head">
+      <h2 class="heading">Ce que Kestler protège, et ce qu'il ne protège pas encore</h2>
+      <p class="body-lg">Un outil de sécurité doit dire ses limites. Les voici, issues de notre modèle de menaces.</p>
+    </div>
+    <div class="honest">
+      <div class="col yes">
+        <h3 class="card-title">Protégé aujourd'hui</h3>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><div><b>L'historique chez le fournisseur d'IA</b><span>Ses serveurs, ses jeux d'entraînement et ses éventuelles fuites ne contiennent que des jetons.</span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><div><b>Le trajet sur le réseau</b><span>Les données détectées ne voyagent jamais en clair, même chiffrées par HTTPS.</span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><div><b>Votre disque</b><span>La table des correspondances reste en mémoire et disparaît à la fermeture du navigateur.</span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><div><b>Kestler lui-même</b><span>Aucun appel réseau dans le code, et une politique de sécurité qui interdit toute connexion aux pages de l'extension.</span></div></li>
+        </ul>
+      </div>
+      <div class="col no">
+        <h3 class="card-title">Pas encore couvert</h3>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg><div><b>Pièces jointes et dictée vocale</b><span>Un PDF, une capture ou un message vocal partent tels quels.</span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg><div><b>Les données hors des règles</b><span>Noms absents de votre liste, adresses postales, dates de naissance, cartes bancaires, téléphones étrangers.</span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg><div><b>La page pendant la frappe</b><span>Kestler agit à l'envoi : les scripts du site peuvent techniquement lire ce que vous tapez avant.</span></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg><div><b>Le contexte</b><span>« Le DRH de la mairie de X » peut suffire à identifier quelqu'un, sans aucun nom.</span></div></li>
+        </ul>
+      </div>
+    </div>
+    <p class="honest-foot"><b>Prochaines étapes :</b> zone de saisie isolée que le site ne peut pas lire, affichage isolé des vraies valeurs, nouvelles détections (carte bancaire, SIRET, adresse, date de naissance).</p>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section class="section" id="faq">
+  <div class="container">
+    <div class="sec-head"><h2 class="heading">Questions fréquentes</h2></div>
+    <div class="faq">
+      <details><summary>Kestler voit-il mes messages ?</summary><p>Non. Kestler n'a pas de serveur : l'analyse et le remplacement se font dans votre navigateur. Il n'existe aucun endroit où vos données pourraient nous parvenir.</p></details>
+      <details><summary>Que se passe-t-il quand je ferme le navigateur ?</summary><p>La table des correspondances est effacée. Les anciennes conversations réaffichent alors les jetons (<span class="token">[NOM_1]</span>…) au lieu des vraies valeurs. C'est un choix volontaire : rien de sensible n'est écrit sur le disque.</p></details>
+      <details><summary>Et si Kestler détecte à tort une donnée ?</summary><p>Un numéro de commande peut ressembler à un téléphone. Dans la fenêtre de validation, il suffit de décocher l'élément avant d'envoyer.</p></details>
+      <details><summary>Sur quels sites fonctionne-t-il ?</summary><p>chatgpt.com et claude.ai, dans Chrome et Edge. L'extension n'a accès à aucun autre site.</p></details>
+      <details><summary>Où sont stockés mes mots-clés ?</summary><p>Dans le stockage local de votre navigateur, avec vos réglages. Ils ne quittent pas votre ordinateur ; nous recommandons d'activer le chiffrement du disque (FileVault, BitLocker).</p></details>
+      <details><summary>Kestler est-il terminé ?</summary><p>Non : c'est une première version, qui protège déjà l'essentiel. Ses limites connues sont listées plus haut, dans la section sécurité.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Fermeture ===================== -->
+<section class="closing" id="installer">
+  <div class="sculpt" data-sculpt="closing" aria-hidden="true"></div>
+  <div class="container center">
+    <h2 class="chapter">Écrivez librement.<br>Gardez <span class="hl">vos données</span>.</h2>
+    <p class="body-lg">Installez Kestler en quelques secondes dans Chrome ou Edge. Il se met en route tout seul sur ChatGPT et Claude.</p>
+    <div class="actions center">
+      <a class="btn btn-primary" href="#installer">Ajouter à Chrome</a>
+      <a class="btn btn-outline" href="#">Ajouter à Edge</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ===================== Pied de page ===================== -->
+<footer class="footer">
+  <div class="container">
+    <div class="dir">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="Kestler" width="100" height="28">
+        <p>Anonymisation locale des données sensibles avant leur envoi à ChatGPT et Claude.</p>
+      </div>
+      <div><h4>Produit</h4><ul><li><a href="#fonctionnement">Fonctionnement</a></li><li><a href="#detections">Détections</a></li><li><a href="#">Installer sur Chrome</a></li><li><a href="#">Installer sur Edge</a></li></ul></div>
+      <div><h4>Sécurité</h4><ul><li><a href="#securite">Ce qui est protégé</a></li><li><a href="#">Modèle de menaces</a></li><li><a href="#">Signaler une faille</a></li></ul></div>
+      <div><h4>Ressources</h4><ul><li><a href="#faq">FAQ</a></li><li><a href="#">Guide de démarrage</a></li><li><a href="#">Notes de version</a></li></ul></div>
+      <div><h4>Légal</h4><ul><li><a href="#">Mentions légales</a></li><li><a href="#">Confidentialité</a></li><li><a href="#">Conditions</a></li></ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Kestler</span>
+      <span class="zero"><span class="dot"></span>Cette page ne charge aucune ressource externe.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---------- Sculpture : rosace de pétales violets à cœur sombre ----------
+   Objet original de Kestler, réutilisé à plusieurs échelles (ouverture et fermeture).
+   Les points qui s'échappent en bas à droite rappellent le symbole du logo. */
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+  function build(host, seed) {
+    const svg = el('svg', { viewBox: '0 0 800 800' });
+    const defs = el('defs', {});
+    const id = 's' + seed;
+
+    // Dégradé d'un pétale : bord lumineux → violet translucide → noir vers le centre
+    const g = el('linearGradient', { id: id + 'p', x1: '0', y1: '0', x2: '0', y2: '1' });
+    [['0', 'rgba(224,176,255,0.95)'], ['0.07', 'rgba(192,132,252,0.6)'], ['0.3', 'rgba(124,58,237,0.28)'], ['0.62', 'rgba(15,15,23,0.92)'], ['1', 'rgba(15,15,23,1)']]
+      .forEach(([o, c]) => g.appendChild(el('stop', { offset: o, 'stop-color': c })));
+    defs.appendChild(g);
+
+    const halo = el('radialGradient', { id: id + 'h' });
+    [['0.45', 'rgba(192,132,252,0)'], ['0.7', 'rgba(192,132,252,0.35)'], ['1', 'rgba(192,132,252,0)']]
+      .forEach(([o, c]) => halo.appendChild(el('stop', { offset: o, 'stop-color': c })));
+    defs.appendChild(halo);
+
+    const core = el('radialGradient', { id: id + 'c' });
+    [['0', 'rgba(15,15,23,1)'], ['0.6', 'rgba(15,15,23,0.95)'], ['1', 'rgba(15,15,23,0)']]
+      .forEach(([o, c]) => core.appendChild(el('stop', { offset: o, 'stop-color': c })));
+    defs.appendChild(core);
+
+    const blur = el('filter', { id: id + 'b', x: '-30%', y: '-30%', width: '160%', height: '160%' });
+    blur.appendChild(el('feGaussianBlur', { stdDeviation: '12' }));
+    defs.appendChild(blur);
+    svg.appendChild(defs);
+
+    // Halo flou derrière le périmètre
+    svg.appendChild(el('circle', { cx: 400, cy: 400, r: 330, fill: `url(#${id}h)`, filter: `url(#${id}b)` }));
+
+    // Trois couronnes de pétales décalées pour un effet tressé
+    const rings = [
+      { n: 22, rx: 62, ry: 205, off: 0, dist: 150, op: 0.75 },
+      { n: 20, rx: 56, ry: 180, off: 9, dist: 128, op: 0.9 },
+      { n: 18, rx: 48, ry: 140, off: 4, dist: 100, op: 1 },
+    ];
+    rings.forEach(r => {
+      for (let i = 0; i < r.n; i++) {
+        const a = (360 / r.n) * i + r.off;
+        const p = el('ellipse', {
+          cx: 400, cy: 400 - r.dist, rx: r.rx, ry: r.ry,
+          fill: `url(#${id}p)`, stroke: 'rgba(210,160,255,0.35)', 'stroke-width': 1,
+          opacity: r.op, transform: `rotate(${a} 400 400)`,
+        });
+        svg.appendChild(p);
+      }
+    });
+
+    // Cœur noir
+    svg.appendChild(el('circle', { cx: 400, cy: 400, r: 250, fill: `url(#${id}c)` }));
+
+    // Points qui se détachent (clin d'œil au logo : la donnée qui se dissout)
+    let s = seed * 9301 + 49297;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 26; i++) {
+      const ang = (20 + rnd() * 70) * Math.PI / 180;      // vers le bas à droite
+      const d = 360 + rnd() * 170;
+      const rr = 3 + rnd() * 11 * (1 - (d - 360) / 220);
+      svg.appendChild(el('circle', {
+        cx: 400 + Math.cos(ang) * d, cy: 400 + Math.sin(ang) * d, r: rr.toFixed(1),
+        fill: '#c084fc', opacity: (0.35 + rnd() * 0.55).toFixed(2),
+      }));
+    }
+    host.appendChild(svg);
+  }
+
+  document.querySelectorAll('[data-sculpt]').forEach((h, i) => build(h, i + 1));
+
+  // Particules des carrés riches, tenues à l'écart du texte (moitié basse / droite)
+  document.querySelectorAll('[data-speckles]').forEach((svg, k) => {
+    svg.setAttribute('viewBox', '0 0 600 600');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    let s = 17 + k * 31;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 40; i++) {
+      svg.appendChild(el('circle', {
+        cx: 300 + rnd() * 300, cy: 200 + rnd() * 400, r: (0.6 + rnd() * 1.4).toFixed(1),
+        fill: '#fff', opacity: (0.2 + rnd() * 0.6).toFixed(2),
+      }));
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

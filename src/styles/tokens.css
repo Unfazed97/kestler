@@ -63,6 +63,8 @@
     0 24px 48px -12px rgb(0 0 0 / 0.55);
   --k-glass-filter: blur(20px) saturate(160%);
   --k-glass-sheen: none;
+  /* Halo du bouton principal quand il a le focus (Entrée l'envoie). */
+  --k-glow: 0 0 0 3px rgb(192 132 252 / 0.25), 0 0 18px rgb(192 132 252 / 0.55);
 }
 
 .kestler-light {
@@ -76,6 +78,7 @@
      de la page reste visible autour de la modale) et on ajoute un reflet blanc. */
   --k-glass-filter: blur(8px) saturate(160%) brightness(1.1);
   --k-glass-sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05));
+  --k-glow: 0 0 0 3px rgb(255 255 255 / 0.9), 0 0 18px rgb(255 255 255 / 0.95);
 }
 
 .kestler-glass {
