@@ -8,3 +8,4 @@ web-ext.config.ts
 *.swo
 .claude/
 assets/**/*.zip
+docs/STRATEGIE_TARIFAIRE.pdf
